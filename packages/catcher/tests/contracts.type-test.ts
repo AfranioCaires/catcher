@@ -1,0 +1,74 @@
+import { expectTypeOf } from 'vitest'
+
+import {
+  catchError,
+  catchErrorAll,
+  catchErrorAllSync,
+  catchErrorSync,
+  fromPromise,
+  fromThrowable,
+} from '../src/index'
+
+class CustomError extends Error {
+  readonly code = 'CUSTOM'
+}
+
+async function assertAsyncContracts() {
+  const promiseResult = await catchError(Promise.resolve(1))
+  if (promiseResult.isOk()) expectTypeOf(promiseResult.data).toEqualTypeOf<number>()
+  else expectTypeOf(promiseResult.error).toEqualTypeOf<unknown>()
+
+  const functionResult = await catchError(() => 1)
+  if (functionResult.isErr()) expectTypeOf(functionResult.error).toEqualTypeOf<unknown>()
+
+  const filteredResult = await catchError(() => 1, [CustomError, TypeError])
+  if (filteredResult.isErr()) {
+    expectTypeOf(filteredResult.error).toEqualTypeOf<CustomError | TypeError>()
+  }
+
+  const emptyFilterResult = await catchError(() => 1, [])
+  if (emptyFilterResult.isErr()) expectTypeOf(emptyFilterResult.error).toEqualTypeOf<unknown>()
+
+  const promised = await fromPromise(Promise.resolve('value'))
+  if (promised.isErr()) expectTypeOf(promised.error).toEqualTypeOf<unknown>()
+
+  const [direct, tuple, configured] = await catchErrorAll([
+    () => 1,
+    [() => 'two'],
+    { promise: () => true },
+  ])
+  if (direct.isOk()) expectTypeOf(direct.data).toEqualTypeOf<number>()
+  else expectTypeOf(direct.error).toEqualTypeOf<unknown>()
+  if (tuple.isOk()) expectTypeOf(tuple.data).toEqualTypeOf<string>()
+  if (configured.isOk()) expectTypeOf(configured.data).toEqualTypeOf<boolean>()
+
+  const [filtered] = await catchErrorAll([[() => 1, [CustomError, TypeError]]])
+  if (filtered.isErr()) {
+    expectTypeOf(filtered.error).toEqualTypeOf<CustomError | TypeError>()
+  }
+}
+
+function assertSyncContracts() {
+  const unfilteredResult = catchErrorSync(() => 1)
+  if (unfilteredResult.isErr()) expectTypeOf(unfilteredResult.error).toEqualTypeOf<unknown>()
+
+  const filteredResult = catchErrorSync(() => 1, [CustomError])
+  if (filteredResult.isErr()) expectTypeOf(filteredResult.error).toEqualTypeOf<CustomError>()
+
+  const safe = fromThrowable((value: number) => value * 2)
+  const safeResult = safe(2)
+  if (safeResult.isErr()) expectTypeOf(safeResult.error).toEqualTypeOf<unknown>()
+
+  const [unfiltered, filtered] = catchErrorAllSync([
+    () => 1,
+    [() => 'two', [CustomError, TypeError]],
+  ])
+  if (unfiltered.isOk()) expectTypeOf(unfiltered.data).toEqualTypeOf<number>()
+  else expectTypeOf(unfiltered.error).toEqualTypeOf<unknown>()
+  if (filtered.isErr()) {
+    expectTypeOf(filtered.error).toEqualTypeOf<CustomError | TypeError>()
+  }
+}
+
+void assertAsyncContracts
+void assertSyncContracts

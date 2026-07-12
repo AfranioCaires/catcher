@@ -1,29 +1,47 @@
 import { catchErrorSync } from '../core/catchers'
 import { ok } from '../core/factories'
-import { Result } from '../core/types'
+import { CaughtError, ErrorConstructors, Result } from '../core/types'
 
 /** Allowed input types for batch catchErrorAllSync operations. */
 export type CatchErrorAllSyncInput<T> =
   | (() => T)
   | readonly [() => T]
-  | readonly [() => T, (new (...args: any[]) => Error)[]]
-  | readonly [() => T, (new (...args: any[]) => Error)[], (error: any) => T | void]
+  | readonly [() => T, ErrorConstructors]
+  | readonly [() => T, ErrorConstructors, (error: unknown) => T | void]
   | {
       fn: () => T
-      errorsToCatch?: (new (...args: any[]) => Error)[]
-      handler?: (error: any) => T | void
+      errorsToCatch?: ErrorConstructors
+      handler?: (error: unknown) => T | void
     }
 
-type InferInputSync<T> = T extends CatchErrorAllSyncInput<infer R> ? R : never
+type InferInputSync<T> = T extends () => infer R
+  ? R
+  : T extends readonly [infer Fn, ...unknown[]]
+    ? Fn extends () => infer R
+      ? R
+      : never
+    : T extends { fn: () => infer R }
+      ? R
+      : never
+
+type InferInputSyncError<T> = T extends readonly [
+  unknown,
+  infer C extends ErrorConstructors,
+  ...unknown[],
+]
+  ? CaughtError<C>
+  : T extends { errorsToCatch: infer C extends ErrorConstructors }
+    ? CaughtError<C>
+    : unknown
 
 /**
  * Runs multiple synchronous operations and returns their Results.
  * @param inputs Array of functions or configured inputs.
  */
-export function catchErrorAllSync<T extends readonly CatchErrorAllSyncInput<any>[]>(
-  inputs: [...T],
+export function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInput<any>[]>(
+  inputs: T,
 ): {
-  [K in keyof T]: Result<InferInputSync<T[K]>, Error>
+  -readonly [K in keyof T]: Result<InferInputSync<T[K]>, InferInputSyncError<T[K]>>
 }
 
 /**
@@ -38,15 +56,15 @@ export function catchErrorAllSync<T extends readonly CatchErrorAllSyncInput<any>
  *   - a function `() => R`,
  *   - a tuple `[() => R, errorsToCatch? , handler?]` where `errorsToCatch` is an array of `Error` constructors to catch and `handler` is `(error) => R | void`,
  *   - or an object `{ fn: () => R, errorsToCatch?: ErrorConstructor[], handler?: (error) => R | void }`.
- * @returns A tuple with the same shape as `inputs` where each element is `Result<R, Error>`: the callable's return value on success or the thrown `Error` on failure (subject to handler fallbacks).
+ * @returns A tuple with the same shape as `inputs`, preserving each callable's value and inferred filtered error type.
  */
-export function catchErrorAllSync<T extends readonly CatchErrorAllSyncInput<any>[]>(
-  inputs: [...T],
+export function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInput<any>[]>(
+  inputs: T,
 ) {
   return inputs.map((input) => {
     let fn: () => any
-    let errorsToCatch: (new (...args: any[]) => Error)[] | undefined
-    let handler: ((error: any) => any | void) | undefined
+    let errorsToCatch: ErrorConstructors | undefined
+    let handler: ((error: unknown) => any | void) | undefined
 
     if (typeof input === 'function') {
       fn = input
