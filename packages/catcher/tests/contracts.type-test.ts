@@ -4,6 +4,8 @@ import {
   catchError,
   catchErrorAll,
   catchErrorAllSync,
+  catchAsyncGenerator,
+  catchGenerator,
   catchErrorSync,
   fromPromise,
   fromThrowable,
@@ -70,5 +72,53 @@ function assertSyncContracts() {
   }
 }
 
+function assertGeneratorContracts() {
+  function* source(): Generator<number, string, boolean> {
+    yield 1
+    return 'done'
+  }
+
+  const generator = catchGenerator(source(), [CustomError, TypeError])
+  const step = generator.next(true)
+  if (step.done) {
+    if (step.value?.isOk()) expectTypeOf(step.value.data).toEqualTypeOf<string>()
+  } else if (step.value.isErr()) {
+    expectTypeOf(step.value.error).toEqualTypeOf<CustomError | TypeError>()
+  } else {
+    expectTypeOf(step.value.data).toEqualTypeOf<number>()
+  }
+
+  // @ts-expect-error the source expects boolean values from next()
+  generator.next('invalid')
+
+  const unfiltered = catchGenerator(source())
+  const unfilteredStep = unfiltered.next()
+  if (!unfilteredStep.done && unfilteredStep.value.isErr()) {
+    expectTypeOf(unfilteredStep.value.error).toEqualTypeOf<unknown>()
+  }
+}
+
+async function assertAsyncGeneratorContracts() {
+  async function* source(): AsyncGenerator<number, string, boolean> {
+    yield 1
+    return 'done'
+  }
+
+  const generator = catchAsyncGenerator(source(), [CustomError, TypeError])
+  const step = await generator.next(true)
+  if (step.done) {
+    if (step.value?.isOk()) expectTypeOf(step.value.data).toEqualTypeOf<string>()
+  } else if (step.value.isErr()) {
+    expectTypeOf(step.value.error).toEqualTypeOf<CustomError | TypeError>()
+  } else {
+    expectTypeOf(step.value.data).toEqualTypeOf<number>()
+  }
+
+  // @ts-expect-error the source expects boolean values from next()
+  await generator.next('invalid')
+}
+
 void assertAsyncContracts
 void assertSyncContracts
+void assertGeneratorContracts
+void assertAsyncGeneratorContracts
