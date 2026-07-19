@@ -7,6 +7,7 @@ A production-ready TypeScript utility for clean error handling. Inspired by Go's
 - Dual API: Support for both destructuring (tuple-style) and a fluent Object API.
 - Async Support: Native handling for Promises with optional timeouts.
 - Sync Support: Safe execution of synchronous functions.
+- Generator Support: Lazy Result streams for synchronous and asynchronous generators.
 - Non-Error Catching: Safely handles strings, objects, or any value thrown by JavaScript.
 - Zero Dependencies: Lightweight footprint for any environment.
 - TypeScript Native: Built for TypeScript 6 with comprehensive type safety.
@@ -53,7 +54,7 @@ console.log('User data:', data);
    pnpm build
    ```
 
-3. Run tests:
+3. Run tests, type contracts, and enforced 100% core coverage:
    ```bash
    pnpm test
    ```

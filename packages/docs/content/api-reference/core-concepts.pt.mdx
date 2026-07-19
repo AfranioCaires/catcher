@@ -7,7 +7,7 @@ A `Catcher` é construída em torno do padrão Result. Em vez de lançar exceç�
 
 ## Dual API
 
-O objeto Result retornado pela biblioteca implementa tanto propriedades de objeto padrão quanto uma estrutura de união de tupla real (`[E, undefined] | [undefined, T]`). Isso permite que você consuma o resultado de duas maneiras distintas com um estreitamento (narrowing) de tipo TypeScript perfeito.
+O objeto Result retornado pela biblioteca implementa tanto propriedades de objeto padrão quanto uma estrutura de união de tupla real (`[E, undefined] | [undefined, T]`). Isso permite consumo por objeto ou tupla. Como JavaScript pode lançar valores falsy, incluindo `undefined`, use `isOk()` ou `isErr()` quando o status precisar ser inequívoco.
 
 
 ### Desestruturação (Tupla)

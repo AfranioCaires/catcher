@@ -7,7 +7,7 @@ Sometimes you only want to catch specific types of errors, such as validation er
 
 ## Using Filters
 
-You can provide an array of Error classes as a secondary argument. If the thrown error is an instance of any class in the array, it will be caught. Otherwise, it will be thrown again.
+You can provide an array of Error classes as a secondary argument to catcher, helper, batch, and generator APIs. If the thrown error is an instance of any class in the array, it will be caught and its union type inferred. Otherwise, it will be thrown again.
 
 <CodeBlock
   filename="error-filter.ts"

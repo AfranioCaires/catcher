@@ -1,0 +1,103 @@
+---
+title: Generators
+description: Handle lazy synchronous and asynchronous streams with Result.
+---
+
+Catcher preserves generator laziness while turning each yielded value into a `Result`. A selected failure is yielded once as `err`, then the wrapper completes.
+
+## Synchronous Generators
+
+Use `catchGenerator` with a `Generator` instance or a factory.
+
+<CodeBlock
+  filename="generator.ts"
+  language="typescript"
+  code={`import { catchGenerator } from '@catcherjs/core';
+
+class RowError extends Error {}
+
+function* readRows() {
+  yield { id: 1 };
+  throw new RowError('Invalid row');
+}
+
+for (const result of catchGenerator(readRows, [RowError, TypeError])) {
+  if (result.isErr()) {
+    console.error(result.error.message);
+    break;
+  }
+
+  console.log(result.data.id);
+}`}
+/>
+
+## Asynchronous Generators
+
+Use `catchAsyncGenerator` with `for await...of` for streams, pagination, queues, and other asynchronous sources.
+
+<CodeBlock
+  filename="async-generator.ts"
+  language="typescript"
+  code={`import { catchAsyncGenerator } from '@catcherjs/core';
+
+async function* streamPages() {
+  yield await fetchPage(1);
+  yield await fetchPage(2);
+}
+
+for await (const result of catchAsyncGenerator(streamPages())) {
+  if (result.isErr()) {
+    console.error(result.error);
+    break;
+  }
+
+  console.log(result.data);
+}`}
+/>
+
+## Iteration Semantics
+
+- Values remain lazy and are wrapped in `ok` only when requested.
+- Values passed to `.next(value)` are forwarded to the source.
+- A normal generator `return` is preserved as `ok(value)` for manual iterator consumers.
+- A caught failure is yielded once as `err`; non-matching filtered errors are re-thrown.
+- Breaking iteration closes the source generator so its `finally` blocks run.
+- Without filters, the error type is `unknown`. Constructor arrays infer the selected error union.
+
+## Props
+
+### catchGenerator
+
+<PropTable
+  data={[
+    {
+      prop: 'generatorOrFactory',
+      type: 'Generator<Y, R, N> | (() => Generator<Y, R, N>)',
+      required: true,
+      description: 'The synchronous generator instance or lazy factory to wrap.',
+    },
+    {
+      prop: 'errorsToCatch',
+      type: 'ErrorClass[]',
+      description: 'Optional constructor list. Non-matching errors are re-thrown.',
+    },
+  ]}
+/>
+
+### catchAsyncGenerator
+
+<PropTable
+  data={[
+    {
+      prop: 'generatorOrFactory',
+      type: 'AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>)',
+      required: true,
+      description: 'The asynchronous generator instance or lazy factory to wrap.',
+    },
+    {
+      prop: 'errorsToCatch',
+      type: 'ErrorClass[]',
+      description: 'Optional constructor list. Non-matching rejections are re-thrown.',
+    },
+  ]}
+/>

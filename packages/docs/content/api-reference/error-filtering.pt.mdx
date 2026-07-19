@@ -7,7 +7,7 @@ description: Capture erros específicos e deixe os outros quebrarem a aplicaçã
 
 ## Usando Filtros
 
-Você pode fornecer um array de classes Error como um argumento secundário. Se o erro lançado for uma instância de qualquer classe no array, ele será capturado. Caso contrário, ele será lançado novamente.
+Você pode fornecer um array de classes Error como segundo argumento das APIs catcher, helpers, batch e generators. Se o erro lançado for uma instância de qualquer classe no array, ele será capturado e sua união de tipos será inferida. Caso contrário, ele será lançado novamente.
 
 <CodeBlock
   filename="error-filter.ts"

@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Generator Support**: Added lazy `catchGenerator` and `catchAsyncGenerator` APIs that wrap yielded values in `Result`, preserve final return values, forward `next()` input, and close their sources when iteration stops early.
+- **Coverage Enforcement**: Added type-contract checks and mandatory 100% coverage thresholds for statements, branches, functions, and lines in `@catcherjs/core`.
+
+### Fixed
+
+- **Timeout Error Filtering**: `catchErrorWithTimeout` no longer captures operation errors outside `errorsToCatch`; timeout failures remain captured.
+- **Thrown Value Types**: Unfiltered catcher APIs now expose errors as `unknown`, matching JavaScript's ability to throw primitives, objects, `null`, or `undefined`.
+- **Batch Input Types**: `catchErrorAll` now accepts functions that return direct values as well as Promises, matching its runtime behavior and documentation.
+- **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
+
 ## [1.0.4] - 2026-05-18
 
 ### Fixed

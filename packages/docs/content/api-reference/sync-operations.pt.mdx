@@ -15,7 +15,7 @@ Um caso de uso comum é analisar strings JSON com segurança.
   code={`import { catchErrorSync } from '@catcherjs/core';
 
 const jsonString = '{ invalid: json }';
-const [error, data] = catchErrorSync(() => JSON.parse(jsonString));
+const [error, data] = catchErrorSync(() => JSON.parse(jsonString), [SyntaxError]);
 
 if (error) {
 console.log(error.message);
@@ -40,7 +40,7 @@ throw new Error('A idade deve ser pelo menos 18');
 return true;
 }
 
-const result = catchErrorSync(() => validateAge(16));
+const result = catchErrorSync(() => validateAge(16), [Error]);
 
 if (result.isErr()) {
 console.error(result.error.message);
@@ -71,8 +71,8 @@ Esteja ciente de que o JavaScript permite lançar qualquer valor, não apenas in
     },
     {
       prop: 'returns',
-      type: 'Result<T, E>',
-      description: 'Um objeto Result contendo o valor retornado ou o erro capturado.',
+      type: 'Result<T, unknown | FilteredError>',
+      description: 'Sem filtros o erro é unknown; filtros de construtores inferem a união selecionada.',
     },
   ]}
 />

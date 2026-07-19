@@ -43,7 +43,7 @@ fetch('https://api.slow-service.com/data'),
 5000
 );
 
-if (error) {
+if (error instanceof Error) {
 console.error('Operation failed or timed out:', error.message);
 }`}
 />
@@ -121,8 +121,8 @@ Wrapping Promises adds negligible overhead. It is safe to use in high-throughput
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, E>>',
-      description: 'A Result object containing either the resolved data or the caught error.',
+      type: 'Promise<Result<T, unknown | FilteredError>>',
+      description: 'Without filters the error is unknown; constructor filters infer the selected error union.',
     },
   ]}
 />
@@ -151,7 +151,7 @@ Wrapping Promises adds negligible overhead. It is safe to use in high-throughput
     {
       prop: 'returns',
       type: 'Promise<Result<T, E | Error>>',
-      description: 'Returns an error if the timeout is reached before the promise resolves.',
+      description: 'Timeouts are returned as errors; non-matching operation errors are re-thrown.',
     },
   ]}
 />

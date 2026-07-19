@@ -6,6 +6,7 @@ A production-ready TypeScript utility for clean error handling. Inspired by Go's
 
 - Dual API: Use destructuring (tuple/Go-style) or a fluent Object API.
 - Sync and Async: Native support for catchError and catchErrorSync.
+- Lazy Generators: Result-aware wrappers for Generator and AsyncGenerator streams.
 - Non-Error support: Safely catches strings, objects, or any thrown value.
 - Zero Dependencies: Lightweight and fast.
 - TypeScript First: Built with TypeScript 6 for excellent type safety and IDE support.
@@ -69,7 +70,53 @@ const [error, data] = await catchError(() => fetchData())
 
 #### catchErrorWithTimeout(promiseOrFn, timeoutMs, errorsToCatch?)
 
-Handles operations that might hang by adding a timeout. Accepts a Promise or a function that returns a Promise.
+Handles operations that might hang by adding a timeout. Accepts a Promise or a function that returns a value or Promise.
+Timeout failures are always returned as errors. When `errorsToCatch` is provided, operation errors outside that list are re-thrown.
+
+### Generator Operations
+
+#### catchGenerator(generatorOrFactory, errorsToCatch?)
+
+Lazily wraps every yielded value in `ok`. A caught failure is yielded once as `err`, then iteration completes.
+
+```typescript
+import { catchGenerator } from '@catcherjs/core'
+
+class RowError extends Error {}
+
+function* readRows() {
+  yield { id: 1 }
+  throw new RowError('Invalid row')
+}
+
+for (const result of catchGenerator(readRows, [RowError, TypeError])) {
+  if (result.isErr()) {
+    console.error(result.error)
+    break
+  }
+
+  console.log(result.data.id)
+}
+```
+
+#### catchAsyncGenerator(generatorOrFactory, errorsToCatch?)
+
+Provides the same lazy Result stream for `AsyncGenerator` sources.
+
+```typescript
+import { catchAsyncGenerator } from '@catcherjs/core'
+
+for await (const result of catchAsyncGenerator(streamPages())) {
+  if (result.isErr()) {
+    console.error(result.error)
+    break
+  }
+
+  console.log(result.data)
+}
+```
+
+Both wrappers preserve values sent through `.next()`, expose a successful final `return` as `ok(...)` to manual iterator consumers, and close the source when iteration stops early.
 
 ### Sync Operations
 
@@ -79,6 +126,19 @@ Executes a synchronous function and catches any errors.
 
 ```typescript
 const [error, data] = catchErrorSync(() => JSON.parse(rawJson))
+```
+
+### Error Types and Filters
+
+Without `errorsToCatch`, the error type is `unknown` because JavaScript can throw any value. Narrow it before reading Error properties. With a constructor array, Catcher infers the selected class union and re-throws non-matching failures.
+
+```typescript
+const result = await catchError(loadUser, [NetworkError, ValidationError])
+
+if (result.isErr()) {
+  // NetworkError | ValidationError
+  console.error(result.error.message)
+}
 ```
 
 ### Result API
