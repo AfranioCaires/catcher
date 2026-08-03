@@ -7,7 +7,7 @@ Sometimes you only want to catch specific types of errors, such as validation er
 
 ## Using Filters
 
-You can provide an array of Error classes as a secondary argument to catcher, helper, batch, and generator APIs. If the thrown error is an instance of any class in the array, it will be caught and its union type inferred. Otherwise, it will be thrown again.
+You can provide an array of Error classes to filter which errors are caught. For `catchError`, `catchErrorSync`, and generator APIs, pass the array as a secondary argument. For `catchErrorAll` and `catchErrorAllSync`, filters are specified per-input within tuples or configuration objects. If the thrown error is an instance of any class in the filter array, it will be caught and its union type inferred. Otherwise, it will be thrown again.
 
 <CodeBlock
   filename="error-filter.ts"
@@ -48,13 +48,13 @@ You can pass multiple classes to handle different expected failure modes simulta
   language="typescript"
   code={`import { catchErrorSync } from '@catcherjs/core';
 
-const [error, data] = catchErrorSync(
+const result = catchErrorSync(
 () => performComplexTask(),
 [ValidationError, DatabaseError, NetworkError]
 );
 
-if (error) {
-console.log(error.name);
+if (result.isErr()) {
+console.log(result.error.name);
 }`}
 />
 

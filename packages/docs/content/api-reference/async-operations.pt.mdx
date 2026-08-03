@@ -15,15 +15,15 @@ Você pode encapsular qualquer Promise, como requisições de rede ou consultas 
   code={`import { catchError } from '@catcherjs/core';
 
 async function fetchUser(id: number) {
-const [error, data] = await catchError(
+const result = await catchError(
 fetch(\`https://api.example.com/users/\${id}\`).then(res => res.json())
 );
 
-    if (error) {
+    if (result.isErr()) {
         return null;
     }
 
-    return data;
+    return result.data;
 
 }
 `}
@@ -38,13 +38,13 @@ A biblioteca também fornece `catchErrorWithTimeout` para lidar com operações 
   language="typescript"
   code={`import { catchErrorWithTimeout } from '@catcherjs/core';
 
-const [error, data] = await catchErrorWithTimeout(
+const result = await catchErrorWithTimeout(
 fetch('https://api.slow-service.com/data'),
 5000
 );
 
-if (error instanceof Error) {
-console.error('A operação falhou ou expirou:', error.message);
+if (result.isErr()) {
+console.error('A operação falhou ou expirou:', result.error.message);
 }`}
 />
 
@@ -61,16 +61,16 @@ Se qualquer promise no array falhar, todo o `Promise.all` falha. O `catchError` 
   language="typescript"
   code={`import { catchError } from '@catcherjs/core';
 
-const [error, data] = await catchError(Promise.all([
+const result = await catchError(Promise.all([
 fetch('https://api.example.com/posts/1').then(res => res.json()),
 fetch('https://api.example.com/posts/2').then(res => res.json())
 ]));
 
-if (error) {
+if (result.isErr()) {
 throw new Error('Uma ou mais requisições falharam');
 }
 
-console.log(data.length);`}
+console.log(result.data.length);`}
 />
 
 ### Promise.allSettled
@@ -82,14 +82,14 @@ O `Promise.allSettled` nunca é rejeitado. Ele é resolvido com um array de stat
   language="typescript"
   code={`import { catchError } from '@catcherjs/core';
 
-const [error, settledData] = await catchError(Promise.allSettled([
+const result = await catchError(Promise.allSettled([
 fetch('https://api.example.com/posts/1').then(res => res.json()),
 fetch('https://invalid-url.example').then(res => res.json())
 ]));
 
-if (!error) {
-const successes = settledData.filter(r => r.status === 'fulfilled');
-const failures = settledData.filter(r => r.status === 'rejected');
+if (result.isOk()) {
+const successes = result.data.filter(r => r.status === 'fulfilled');
+const failures = result.data.filter(r => r.status === 'rejected');
 
     console.log(successes.length);
     console.log(failures.length);
@@ -121,8 +121,8 @@ O encapsulamento de Promises adiciona uma sobrecarga quase nula. É seguro para 
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, unknown | FilteredError>>',
-      description: 'Sem filtros o erro é unknown; filtros de construtores inferem a união selecionada.',
+      type: 'Promise<Result<T, unknown>> | Promise<Result<T, CaughtError<C>>>',
+      description: 'Sem filtros: Promise<Result<T, unknown>>. Com filtros de construtores: Promise<Result<T, CaughtError<C>>>.',
     },
   ]}
 />

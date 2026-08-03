@@ -7,7 +7,7 @@ description: Capture erros específicos e deixe os outros quebrarem a aplicaçã
 
 ## Usando Filtros
 
-Você pode fornecer um array de classes Error como segundo argumento das APIs catcher, helpers, batch e generators. Se o erro lançado for uma instância de qualquer classe no array, ele será capturado e sua união de tipos será inferida. Caso contrário, ele será lançado novamente.
+Você pode fornecer um array de classes Error para filtrar quais erros são capturados. Para `catchError`, `catchErrorSync` e APIs de generators, passe o array como segundo argumento. Para `catchErrorAll` e `catchErrorAllSync`, os filtros são especificados por entrada dentro de tuplas ou objetos de configuração. Se o erro lançado for uma instância de qualquer classe no array de filtros, ele será capturado e sua união de tipos será inferida. Caso contrário, ele será lançado novamente.
 
 <CodeBlock
   filename="error-filter.ts"
@@ -48,13 +48,13 @@ Você pode passar várias classes para lidar com diferentes modos de falha esper
   language="typescript"
   code={`import { catchErrorSync } from '@catcherjs/core';
 
-const [error, data] = catchErrorSync(
+const result = catchErrorSync(
 () => performComplexTask(),
 [ValidationError, DatabaseError, NetworkError]
 );
 
-if (error) {
-console.log(error.name);
+if (result.isErr()) {
+console.log(result.error.name);
 }`}
 />
 

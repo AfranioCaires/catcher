@@ -15,15 +15,15 @@ You can wrap any Promise, such as network requests or database queries.
   code={`import { catchError } from '@catcherjs/core';
 
 async function fetchUser(id: number) {
-const [error, data] = await catchError(
+const result = await catchError(
 fetch(\`https://api.example.com/users/\${id}\`).then(res => res.json())
 );
 
-    if (error) {
+    if (result.isErr()) {
         return null;
     }
 
-    return data;
+    return result.data;
 
 }
 `}
@@ -38,13 +38,13 @@ The library also provides `catchErrorWithTimeout` to handle operations that migh
   language="typescript"
   code={`import { catchErrorWithTimeout } from '@catcherjs/core';
 
-const [error, data] = await catchErrorWithTimeout(
+const result = await catchErrorWithTimeout(
 fetch('https://api.slow-service.com/data'),
 5000
 );
 
-if (error instanceof Error) {
-console.error('Operation failed or timed out:', error.message);
+if (result.isErr()) {
+console.error('Operation failed or timed out:', result.error.message);
 }`}
 />
 
@@ -61,16 +61,16 @@ If any promise in the array fails, the entire `Promise.all` fails. `catchError` 
   language="typescript"
   code={`import { catchError } from '@catcherjs/core';
 
-const [error, data] = await catchError(Promise.all([
+const result = await catchError(Promise.all([
 fetch('https://api.example.com/posts/1').then(res => res.json()),
 fetch('https://api.example.com/posts/2').then(res => res.json())
 ]));
 
-if (error) {
+if (result.isErr()) {
 throw new Error('One or more requests failed');
 }
 
-console.log(data.length);`}
+console.log(result.data.length);`}
 />
 
 ### Promise.allSettled
@@ -82,14 +82,14 @@ console.log(data.length);`}
   language="typescript"
   code={`import { catchError } from '@catcherjs/core';
 
-const [error, settledData] = await catchError(Promise.allSettled([
+const result = await catchError(Promise.allSettled([
 fetch('https://api.example.com/posts/1').then(res => res.json()),
 fetch('https://invalid-url.example').then(res => res.json())
 ]));
 
-if (!error) {
-const successes = settledData.filter(r => r.status === 'fulfilled');
-const failures = settledData.filter(r => r.status === 'rejected');
+if (result.isOk()) {
+const successes = result.data.filter(r => r.status === 'fulfilled');
+const failures = result.data.filter(r => r.status === 'rejected');
 
     console.log(successes.length);
     console.log(failures.length);
@@ -121,8 +121,8 @@ Wrapping Promises adds negligible overhead. It is safe to use in high-throughput
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, unknown | FilteredError>>',
-      description: 'Without filters the error is unknown; constructor filters infer the selected error union.',
+      type: 'Promise<Result<T, unknown>> | Promise<Result<T, CaughtError<C>>>',
+      description: 'Without filters: Promise<Result<T, unknown>>. With constructor filters: Promise<Result<T, CaughtError<C>>>.',
     },
   ]}
 />

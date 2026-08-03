@@ -75,8 +75,8 @@ const inputs = [
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<InferredValue, InferredError>[]>',
-      description: 'A Result tuple with value and filtered error types inferred per input.',
+      type: 'Promise<{ -readonly [K in keyof T]: Result<InferInput<T[K]>, InferInputError<T[K]>> }>',
+      description: 'A mapped tuple preserving per-input Result types with inferred value and error.',
     },
   ]}
 />

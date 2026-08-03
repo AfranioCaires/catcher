@@ -143,11 +143,10 @@ const result = await catchError(getUser(id));
 if (result.isOk()) console.log(result.data);
 if (result.isErr()) console.log(result.error);
 
-const [error, data] = result; // For possibly falsy thrown values, prefer result.isErr().
-if (error instanceof Error) {
-  console.log(error.message);
+if (result.isErr()) {
+  console.log(result.error.message);
 } else {
-  console.log(data.status);
+  console.log(result.data.status);
 }
 
 result.data;

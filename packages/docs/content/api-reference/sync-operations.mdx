@@ -15,12 +15,12 @@ A common use case is safely parsing JSON strings.
   code={`import { catchErrorSync } from '@catcherjs/core';
 
 const jsonString = '{ invalid: json }';
-const [error, data] = catchErrorSync(() => JSON.parse(jsonString), [SyntaxError]);
+const result = catchErrorSync(() => JSON.parse(jsonString), [SyntaxError]);
 
-if (error) {
-console.log(error.message);
+if (result.isErr()) {
+console.log(result.error.message);
 } else {
-console.log(data);
+console.log(result.data);
 }`}
 />
 
@@ -70,8 +70,8 @@ Be aware that JavaScript allows throwing any value, not just Error instances. Th
     },
     {
       prop: 'returns',
-      type: 'Result<T, unknown | FilteredError>',
-      description: 'Without filters the error is unknown; constructor filters infer the selected error union.',
+      type: 'Result<T, unknown> | Result<T, CaughtError<C>>',
+      description: 'Without filters: Result<T, unknown>. With constructor filters: Result<T, CaughtError<C>>.',
     },
   ]}
 />

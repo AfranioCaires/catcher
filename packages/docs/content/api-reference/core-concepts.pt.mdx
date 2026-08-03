@@ -19,13 +19,13 @@ Esta abordagem imita o estilo de tratamento de erros encontrado em linguagens co
   language="typescript"
   code={`import { catchErrorSync } from '@catcherjs/core';
 
-const [error, data] = catchErrorSync(() => JSON.parse('{"valid": true}'));
+const result = catchErrorSync(() => JSON.parse('{"valid": true}'));
 
-if (error) {
+if (result.isErr()) {
 throw new Error('Parse failed');
 }
 
-console.log(data.valid);`}
+console.log(result.data.valid);`}
 />
 
 ### API de Objeto
