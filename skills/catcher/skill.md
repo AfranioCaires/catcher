@@ -2,8 +2,8 @@
 name: catcher
 description: >
   Complete usage guide for the Catcher library for error handling with the Result pattern (Ok/Err) in TypeScript.
-  Use this skill ALWAYS whenever the user mentions catchError, catchErrorSync, catchErrorAll, Result, ok(), err(), combine, fromNullable, fromThrowable, fromPromise, or asks to handle errors without try/catch in TypeScript.
-  Also trigger when the user wants to convert Promises to Result, chain operations that can fail, combine multiple results, or use the Railway-Oriented Programming (ROP) pattern in the project.
+  Use this skill ALWAYS whenever the user mentions catchError, catchErrorSync, catchErrorAll, catchGenerator, catchAsyncGenerator, Result, ok(), err(), combine, fromNullable, fromThrowable, fromPromise, or asks to handle errors without try/catch in TypeScript.
+  Also trigger when the user wants to convert Promises or generator streams to Result, chain operations that can fail, combine multiple results, or use the Railway-Oriented Programming (ROP) pattern in the project.
 ---
 
 # Catcher - Usage Guide
@@ -20,6 +20,8 @@ import {
   catchErrorWithTimeout,
   catchErrorAll,
   catchErrorAllSync,
+  catchGenerator,
+  catchAsyncGenerator,
   combine,
   combineAll,
   partition,
@@ -30,7 +32,7 @@ import {
   err,
   Result,
   AsyncResult,
-} from "Catcher";
+} from "@catcherjs/core";
 ```
 
 ---
@@ -76,7 +78,25 @@ const result2 = catchErrorSync(() => riskyOp(), [TypeError]);
 
 ---
 
-## 3. Checking and Extracting the Result
+## 3. Generator Streams
+
+Both wrappers stay lazy, emit `ok` for each yielded value, emit one `err` for a caught failure, and close the source when iteration stops early.
+
+```ts
+for (const result of catchGenerator(readRows, [RowError, TypeError])) {
+  if (result.isErr()) break;
+  console.log(result.data);
+}
+
+for await (const result of catchAsyncGenerator(streamPages())) {
+  if (result.isErr()) break;
+  console.log(result.data);
+}
+```
+
+---
+
+## 4. Checking and Extracting the Result
 
 ```ts
 const result = await catchError(getUser(id));
@@ -84,11 +104,10 @@ const result = await catchError(getUser(id));
 if (result.isOk()) console.log(result.data);
 if (result.isErr()) console.log(result.error);
 
-const [error, data] = result; // Perfect narrowing: if (error) -> data is undefined
-if (error) {
-  console.log(error.message);
+if (result.isErr()) {
+  console.log(result.error.message);
 } else {
-  console.log(data.status);
+  console.log(result.data.status);
 }
 
 result.data;
@@ -102,7 +121,7 @@ const value = result.getOrElse(0);
 
 ---
 
-## 4. Chaining (Fluent API)
+## 5. Chaining (Fluent API)
 
 ```ts
 const result = await catchError(getUser(id)).then((r) =>
@@ -128,9 +147,9 @@ const result = await catchError(getUser(id)).then((r) =>
 
 ---
 
-## 5. Batch Operations
+## 6. Batch Operations
 
-### catchErrorAll - multiple Promises in parallel
+### catchErrorAll - Promises or direct-return functions in parallel
 
 ```ts
 const [r1, r2] = await catchErrorAll([fetchUser(1), fetchPosts(1)]);
@@ -160,7 +179,7 @@ const [r1, r2, r3] = catchErrorAllSync([
 
 ---
 
-## 6. Combinators
+## 7. Combinators
 
 ### combine - stops at the first error
 
@@ -182,7 +201,7 @@ const { ok: users, err: failures } = partition(results);
 
 ---
 
-## 7. Utilities (Helpers)
+## 8. Utilities (Helpers)
 
 ### fromNullable - null/undefined → Result
 
@@ -205,7 +224,7 @@ const result = await fromPromise(axios.get("/api"), [AxiosError]);
 
 ---
 
-## 8. Common Patterns
+## 9. Common Patterns
 
 ### Sequential Chaining (Railway)
 

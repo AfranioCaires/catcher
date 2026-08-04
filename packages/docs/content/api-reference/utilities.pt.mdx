@@ -84,7 +84,7 @@ Encapsula uma função síncrona que pode lançar exceções em uma que retorna 
   language="typescript"
   code={`import { fromThrowable } from '@catcherjs/core';
 
-const safeParse = fromThrowable(JSON.parse);
+const safeParse = fromThrowable(JSON.parse, [SyntaxError]);
 const result = safeParse('{ invalid }');
 
 if (result.isErr()) {
@@ -230,4 +230,3 @@ const result = await fromPromise(fetch('https://api.example.com/data'));`}
     },
   ]}
 />
-

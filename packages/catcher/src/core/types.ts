@@ -1,3 +1,19 @@
+/** Constructor for an Error subclass accepted by error filters. */
+export type ErrorConstructor<E extends Error = Error> = new (...args: any[]) => E
+
+/** Read-only list of Error constructors accepted by error filters. */
+export type ErrorConstructors = readonly ErrorConstructor[]
+
+/**
+ * Infers the errors captured by a constructor list.
+ * Empty or dynamically sized lists remain unknown because they may catch any thrown value.
+ */
+export type CaughtError<C extends ErrorConstructors> = C extends readonly []
+  ? unknown
+  : number extends C['length']
+    ? unknown
+    : InstanceType<C[number]>
+
 /**
  * Methods available on both Success and Failure Result objects.
  * Provides a fluent API for chaining, transforming, and recovering from errors.
@@ -95,7 +111,8 @@ export type ResultSuccess<T, E = never> = {
   readonly data: T
   readonly 0: undefined
   readonly 1: T
-} & ResultMethods<T, E> & [undefined, T]
+} & ResultMethods<T, E> &
+  [undefined, T]
 
 /**
  * Represents a failed operation result.
@@ -105,7 +122,8 @@ export type ResultFailure<T, E> = {
   readonly data: undefined
   readonly 0: E
   readonly 1: undefined
-} & ResultMethods<T, E> & [E, undefined]
+} & ResultMethods<T, E> &
+  [E, undefined]
 
 /**
  * Discriminated union representing either success (ok) or failure (err).

@@ -4,5 +4,14 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      reporter: ['text'],
+      thresholds: {
+        100: true,
+        perFile: true,
+      },
+    },
   },
 })

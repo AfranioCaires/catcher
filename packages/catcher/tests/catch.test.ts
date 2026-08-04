@@ -19,7 +19,8 @@ describe('catchError (Async)', () => {
   it('should return error when promise rejects', async () => {
     const [error, data] = await catchError(Promise.reject(new Error('fail')))
     expect(error).toBeInstanceOf(Error)
-    expect(error?.message).toBe('fail')
+    if (!(error instanceof Error)) throw new Error('Expected an Error result')
+    expect(error.message).toBe('fail')
     expect(data).toBeUndefined()
   })
 
@@ -31,6 +32,14 @@ describe('catchError (Async)', () => {
   it('should re-throw non-specified errors', async () => {
     const promise = Promise.reject(new Error('generic'))
     await expect(catchError(promise, [CustomError])).rejects.toThrow('generic')
+  })
+
+  it('should catch all errors when an empty filter is provided', async () => {
+    const error = new Error('empty filter')
+    const result = await catchError(Promise.reject(error), [])
+
+    expect(result.isErr()).toBe(true)
+    expect(result.error).toBe(error)
   })
 
   it('should handle non-Error rejects', async () => {
@@ -51,7 +60,8 @@ describe('catchErrorSync', () => {
       throw new Error('sync fail')
     })
     expect(error).toBeInstanceOf(Error)
-    expect(error?.message).toBe('sync fail')
+    if (!(error instanceof Error)) throw new Error('Expected an Error result')
+    expect(error.message).toBe('sync fail')
     expect(data).toBeUndefined()
   })
 
@@ -68,6 +78,16 @@ describe('catchErrorSync', () => {
     }
     expect(() => catchErrorSync(fn, [CustomError])).toThrow('generic sync')
   })
+
+  it('should catch all sync errors when an empty filter is provided', () => {
+    const error = new Error('empty sync filter')
+    const result = catchErrorSync(() => {
+      throw error
+    }, [])
+
+    expect(result.isErr()).toBe(true)
+    expect(result.error).toBe(error)
+  })
 })
 
 describe('catchErrorWithTimeout', () => {
@@ -82,7 +102,10 @@ describe('catchErrorWithTimeout', () => {
     const p = new Promise((resolve) => setTimeout(() => resolve('ok'), 100))
     const res = await catchErrorWithTimeout(p, 10)
     expect(res.isErr()).toBe(true)
-    expect(res.unwrapErr().message).toContain('timed out')
+    const error = res.unwrapErr()
+    expect(error).toBeInstanceOf(Error)
+    if (!(error instanceof Error)) throw new Error('Expected an Error result')
+    expect(error.message).toContain('timed out')
   })
 
   it('should catch specific error before timeout', async () => {
@@ -99,6 +122,14 @@ describe('catchErrorWithTimeout', () => {
     expect(res.unwrapErr().message).toContain('timed out')
   })
 
+  it('should re-throw non-specified operation errors before timeout', async () => {
+    const unexpected = new RangeError('unexpected')
+
+    await expect(catchErrorWithTimeout(Promise.reject(unexpected), 50, [CustomError])).rejects.toBe(
+      unexpected,
+    )
+  })
+
   it('should handle synchronous return values correctly and not bypass timeout logic', async () => {
     const res = await catchErrorWithTimeout(() => 'sync success', 100)
     expect(res.isOk()).toBe(true)
@@ -110,7 +141,10 @@ describe('catchErrorWithTimeout', () => {
       throw new Error('sync throw')
     }, 100)
     expect(res.isErr()).toBe(true)
-    expect(res.unwrapErr().message).toBe('sync throw')
+    const error = res.unwrapErr()
+    expect(error).toBeInstanceOf(Error)
+    if (!(error instanceof Error)) throw new Error('Expected an Error result')
+    expect(error.message).toBe('sync throw')
   })
 
   it('should handle direct non-promise values correctly', async () => {

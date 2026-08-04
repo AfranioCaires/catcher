@@ -4,6 +4,7 @@
     "core-concepts",
     "sync-operations",
     "async-operations",
+    "generators",
     "batch-processing",
     "error-filtering",
     "advanced-api",

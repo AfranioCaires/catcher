@@ -1,6 +1,6 @@
 import { catchErrorSync, catchError } from '../core/catchers'
 import { err, ok } from '../core/factories'
-import { Result } from '../core/types'
+import { CaughtError, ErrorConstructors, Result } from '../core/types'
 
 /**
  * Converts a nullable value (null or undefined) into a Result.
@@ -16,46 +16,56 @@ export function fromNullable<T, E>(value: T | null | undefined, error: E): Resul
  *
  * @param fn - The synchronous function to wrap.
  * @param errorsToCatch - Optional array of `Error` constructors to restrict which thrown errors are caught; if omitted, all thrown errors are converted into `err`.
- * @returns A `Result<T, InstanceType<E>>` that is `ok(value)` when `fn` returns normally or `err(errorInstance)` when `fn` throws a matching error.
+ * @returns A Result-producing function. Without filters the error is `unknown`; with filters it is inferred from the provided constructors.
  */
-export function fromThrowable<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
-  Args extends any[] = any[],
->(
+export function fromThrowable<T, Args extends any[] = any[]>(
   fn: (...args: Args) => T,
-  errorsToCatch?: E[],
-): (...args: Args) => Result<T, InstanceType<E>> {
+): (...args: Args) => Result<T, unknown>
+export function fromThrowable<T, Args extends any[], const C extends ErrorConstructors>(
+  fn: (...args: Args) => T,
+  errorsToCatch: C,
+): (...args: Args) => Result<T, CaughtError<C>>
+export function fromThrowable<T, Args extends any[]>(
+  fn: (...args: Args) => T,
+  errorsToCatch?: ErrorConstructors,
+): (...args: Args) => Result<T, unknown>
+export function fromThrowable<T, Args extends any[]>(
+  fn: (...args: Args) => T,
+  errorsToCatch?: ErrorConstructors,
+): (...args: Args) => Result<T, any> {
   return (...args: Args) => catchErrorSync(() => fn(...args), errorsToCatch) as any
 }
 
 /**
- * Wraps a Promise or a function that returns a Promise into a Result.
+ * Wraps a Promise or a function that returns a value or Promise into a Result.
  * Alias for catchError, providing a more descriptive name for certain contexts.
  * @param promiseOrFn The promise or function to wrap.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export function fromPromise<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(promise: Promise<T>, errorsToCatch?: E[]): Promise<Result<T, InstanceType<E>>>
-export function fromPromise<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(fn: () => T | Promise<T>, errorsToCatch?: E[]): Promise<Result<T, InstanceType<E>>>
+export function fromPromise<T>(promise: Promise<T>): Promise<Result<T, unknown>>
+export function fromPromise<T, const C extends ErrorConstructors>(
+  promise: Promise<T>,
+  errorsToCatch: C,
+): Promise<Result<T, CaughtError<C>>>
+export function fromPromise<T>(fn: () => T | Promise<T>): Promise<Result<T, unknown>>
+export function fromPromise<T, const C extends ErrorConstructors>(
+  fn: () => T | Promise<T>,
+  errorsToCatch: C,
+): Promise<Result<T, CaughtError<C>>>
+export function fromPromise<T>(
+  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  errorsToCatch?: ErrorConstructors,
+): Promise<Result<T, unknown>>
 /**
  * Wraps an asynchronous operation or a function call and produces a Result representing success or caught error.
  *
  * @param promiseOrFn - A Promise or a function that returns a value or a Promise; its resolved value becomes the Result's `ok`.
  * @param errorsToCatch - Optional array of `Error` constructors; thrown or rejected errors that match these constructors are converted to the Result's `err` type.
- * @returns A Result whose `ok` is the operation's resolved value `T`, or whose `err` is the caught error as an instance of `E`.
+ * @returns A Result whose `ok` is the operation's resolved value, with the caught error inferred from the optional filters.
  */
-export function fromPromise<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(
+export function fromPromise<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
-  errorsToCatch?: E[],
-): Promise<Result<T, InstanceType<E>>> {
+  errorsToCatch?: ErrorConstructors,
+): Promise<Result<T, any>> {
   return catchError(promiseOrFn as any, errorsToCatch)
 }
