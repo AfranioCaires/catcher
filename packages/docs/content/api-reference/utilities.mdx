@@ -84,7 +84,7 @@ Wraps a synchronous function into one that returns a `Result` instead of throwin
   language="typescript"
   code={`import { fromThrowable } from '@catcherjs/core';
 
-const safeParse = fromThrowable(JSON.parse);
+const safeParse = fromThrowable(JSON.parse, [SyntaxError]);
 const result = safeParse('{ invalid }');
 
 if (result.isErr()) {

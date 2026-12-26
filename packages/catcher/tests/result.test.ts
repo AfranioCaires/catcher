@@ -35,6 +35,11 @@ describe('Result Methods', () => {
     expect(() => err(error).unwrap()).toThrow(error)
   })
 
+  it('unwrapErr() should throw data on success', () => {
+    const data = new Error('success')
+    expect(() => ok(data).unwrapErr()).toThrow(data)
+  })
+
   it('getOrElse() should return data on success', () => {
     expect(ok(10).getOrElse(0)).toBe(10)
   })

@@ -49,13 +49,27 @@ describe('catchErrorAll (Async Batch)', () => {
       },
     ])
     expect(r1.isErr()).toBe(true)
-    expect(r1.error?.message).toContain('timed out')
+    expect(r1.error).toBeInstanceOf(Error)
+    if (!(r1.error instanceof Error)) throw new Error('Expected an Error result')
+    expect(r1.error.message).toContain('timed out')
   })
 
   it('should support tuple syntax', async () => {
     const p1 = Promise.resolve('ok')
     const [r1] = await catchErrorAll([[p1]])
     expect(r1.unwrap()).toBe('ok')
+  })
+
+  it('should support functions that return direct values in every input shape', async () => {
+    const [direct, tuple, configured] = await catchErrorAll([
+      () => 1,
+      [() => 'two'],
+      { promise: () => true },
+    ])
+
+    expect(direct.unwrap()).toBe(1)
+    expect(tuple.unwrap()).toBe('two')
+    expect(configured.unwrap()).toBe(true)
   })
 
   it('should support full tuple syntax with errors and handler', async () => {

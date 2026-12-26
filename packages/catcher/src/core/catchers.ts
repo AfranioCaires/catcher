@@ -1,19 +1,26 @@
+import { shouldCatchError } from './error-filter'
 import { err, ok } from './factories'
-import { Result } from './types'
+import { CaughtError, ErrorConstructors, Result } from './types'
 
 /**
- * Executes a Promise or a function that returns a Promise and wraps its outcome in a Result.
+ * Executes a Promise or a function that returns a value or Promise and wraps its outcome in a Result.
  * @param promiseOrFn The Promise or function to execute.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export async function catchError<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(promise: Promise<T>, errorsToCatch?: E[]): Promise<Result<T, InstanceType<E>>>
-export async function catchError<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(fn: () => T | Promise<T>, errorsToCatch?: E[]): Promise<Result<T, InstanceType<E>>>
+export async function catchError<T>(promise: Promise<T>): Promise<Result<T, unknown>>
+export async function catchError<T, const C extends ErrorConstructors>(
+  promise: Promise<T>,
+  errorsToCatch: C,
+): Promise<Result<T, CaughtError<C>>>
+export async function catchError<T>(fn: () => T | Promise<T>): Promise<Result<T, unknown>>
+export async function catchError<T, const C extends ErrorConstructors>(
+  fn: () => T | Promise<T>,
+  errorsToCatch: C,
+): Promise<Result<T, CaughtError<C>>>
+export async function catchError<T>(
+  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  errorsToCatch?: ErrorConstructors,
+): Promise<Result<T, unknown>>
 /**
  * Executes a promise or a function and wraps the outcome in a `Result`, optionally catching only specified error classes.
  *
@@ -21,26 +28,15 @@ export async function catchError<
  * @param errorsToCatch - Optional array of `Error` constructor functions; if omitted or empty, caught errors are wrapped. If provided, only errors that are instances of any of these classes are wrapped; other errors are rethrown.
  * @returns A `Result` that is `ok(value)` when the operation succeeds, or `err(error)` when a caught error is thrown.
  */
-export async function catchError<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(
+export async function catchError<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
-  errorsToCatch?: E[],
-): Promise<Result<T, InstanceType<E>>> {
+  errorsToCatch?: ErrorConstructors,
+): Promise<Result<T, any>> {
   try {
-    const data = await (typeof promiseOrFn === 'function'
-      ? (promiseOrFn as Function)()
-      : promiseOrFn)
-    return ok(data) as any
-  } catch (error: any) {
-    if (
-      !errorsToCatch ||
-      errorsToCatch.length === 0 ||
-      errorsToCatch.some((cls) => error instanceof cls)
-    ) {
-      return err(error) as any
-    }
+    const data = await (typeof promiseOrFn === 'function' ? promiseOrFn() : promiseOrFn)
+    return ok(data)
+  } catch (error: unknown) {
+    if (shouldCatchError(error, errorsToCatch)) return err(error)
     throw error
   }
 }
@@ -58,23 +54,43 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1
  *
  * @param promiseOrFn - A Promise or a function that returns a value or a Promise.
  * @param timeoutMs - Maximum time to wait in milliseconds before the operation is considered timed out. `Infinity` and values above the timer limit (2^31 - 1, about 24.8 days) never time out.
- * @param errorsToCatch - Optional array of Error classes to catch; if provided, thrown errors that are instances of any listed class (and the base `Error` for the timeout) are returned as `err`, otherwise non-matching errors are rethrown.
- * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when the operation throws or the timeout elapses. The error will be an instance of one of the provided error classes or a `TimeoutError` for timeouts.
+ * @param errorsToCatch - Optional array of Error classes to catch. Timeouts are always returned as `err`; other non-matching errors are rethrown.
+ * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when a selected error is thrown or the timeout elapses. Timeouts are `TimeoutError` instances.
  */
-export async function catchErrorWithTimeout<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(
+export async function catchErrorWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<Result<T, unknown>>
+export async function catchErrorWithTimeout<T, const C extends ErrorConstructors>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  errorsToCatch: C,
+): Promise<Result<T, CaughtError<C> | Error>>
+export async function catchErrorWithTimeout<T>(
+  fn: () => T | Promise<T>,
+  timeoutMs: number,
+): Promise<Result<T, unknown>>
+export async function catchErrorWithTimeout<T, const C extends ErrorConstructors>(
+  fn: () => T | Promise<T>,
+  timeoutMs: number,
+  errorsToCatch: C,
+): Promise<Result<T, CaughtError<C> | Error>>
+export async function catchErrorWithTimeout<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   timeoutMs: number,
-  errorsToCatch?: E[],
-): Promise<Result<T, InstanceType<E> | Error>> {
-  let timeoutId: any
+  errorsToCatch?: ErrorConstructors,
+): Promise<Result<T, unknown>>
+export async function catchErrorWithTimeout<T>(
+  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  timeoutMs: number,
+  errorsToCatch?: ErrorConstructors,
+): Promise<Result<T, any>> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
 
   try {
     const promise =
       typeof promiseOrFn === 'function'
-        ? Promise.resolve().then(() => (promiseOrFn as Function)())
+        ? Promise.resolve().then(() => promiseOrFn())
         : Promise.resolve(promiseOrFn)
 
     const timeoutPromise = new Promise<never>((_, reject) => {
@@ -84,8 +100,14 @@ export async function catchErrorWithTimeout<
       }, timeoutMs)
     })
 
-    const filters = errorsToCatch ? ([...errorsToCatch, Error] as any) : undefined
-    return await catchError(Promise.race([promise, timeoutPromise]), filters)
+    try {
+      return ok(await Promise.race([promise, timeoutPromise]))
+    } catch (error: unknown) {
+      if (error instanceof TimeoutError || shouldCatchError(error, errorsToCatch)) {
+        return err(error)
+      }
+      throw error
+    }
   } finally {
     clearTimeout(timeoutId)
   }
@@ -96,21 +118,21 @@ export async function catchErrorWithTimeout<
  * @param fn The function to execute.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export function catchErrorSync<
-  T,
-  E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
->(fn: () => T, errorsToCatch?: E[]): Result<T, InstanceType<E>> {
+export function catchErrorSync<T>(fn: () => T): Result<T, unknown>
+export function catchErrorSync<T, const C extends ErrorConstructors>(
+  fn: () => T,
+  errorsToCatch: C,
+): Result<T, CaughtError<C>>
+export function catchErrorSync<T>(
+  fn: () => T,
+  errorsToCatch?: ErrorConstructors,
+): Result<T, unknown>
+export function catchErrorSync<T>(fn: () => T, errorsToCatch?: ErrorConstructors): Result<T, any> {
   try {
     const data = fn()
-    return ok(data) as any
-  } catch (error: any) {
-    if (
-      !errorsToCatch ||
-      errorsToCatch.length === 0 ||
-      errorsToCatch.some((cls) => error instanceof cls)
-    ) {
-      return err(error) as any
-    }
+    return ok(data)
+  } catch (error: unknown) {
+    if (shouldCatchError(error, errorsToCatch)) return err(error)
     throw error
   }
 }

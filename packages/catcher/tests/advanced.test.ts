@@ -49,7 +49,10 @@ describe('Advanced Patterns', () => {
 
     const res = await catchErrorWithTimeout(promise as Promise<unknown>, 10)
     expect(res.isErr()).toBe(true)
-    expect(res.unwrapErr().message).toContain('timed out')
+    const error = res.unwrapErr()
+    expect(error).toBeInstanceOf(Error)
+    if (!(error instanceof Error)) throw new Error('Expected an Error result')
+    expect(error.message).toContain('timed out')
 
     await new Promise((r) => {
       setTimeout(r, 60)

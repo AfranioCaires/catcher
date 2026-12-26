@@ -44,7 +44,9 @@ describe('E2E Scenarios', () => {
     expect(data2).toBeUndefined()
 
     const [err3] = await catchError(api.getUser(500))
-    expect(err3?.message).toBe('Internal Server Error')
+    expect(err3).toBeInstanceOf(Error)
+    if (!(err3 instanceof Error)) throw new Error('Expected an Error result')
+    expect(err3.message).toBe('Internal Server Error')
   })
 
   it('Scenario 2: Chaining operations with result methods', async () => {

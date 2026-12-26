@@ -61,7 +61,9 @@ describe('catchErrorWithTimeout limits', () => {
   it('returns an identifiable TimeoutError', async () => {
     const result = await catchErrorWithTimeout(new Promise(() => {}), 5)
     expect(result.error).toBeInstanceOf(catcher.TimeoutError)
-    expect(result.error?.name).toBe('TimeoutError')
-    expect(result.error?.message).toBe('Operation timed out after 5ms')
+    expect(result.error).toMatchObject({
+      name: 'TimeoutError',
+      message: 'Operation timed out after 5ms',
+    })
   })
 })

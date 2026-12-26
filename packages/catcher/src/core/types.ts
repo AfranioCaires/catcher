@@ -1,3 +1,19 @@
+/** Constructor for an Error subclass accepted by error filters. */
+export type ErrorConstructor<E extends Error = Error> = new (...args: any[]) => E
+
+/** Read-only list of Error constructors accepted by error filters. */
+export type ErrorConstructors = readonly ErrorConstructor[]
+
+/**
+ * Infers the errors captured by a constructor list.
+ * Empty or dynamically sized lists remain unknown because they may catch any thrown value.
+ */
+export type CaughtError<C extends ErrorConstructors> = C extends readonly []
+  ? unknown
+  : number extends C['length']
+    ? unknown
+    : InstanceType<C[number]>
+
 /**
  * Methods available on both Success and Failure Result objects.
  * Provides a fluent API for chaining, transforming, and recovering from errors.
