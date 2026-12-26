@@ -29,7 +29,9 @@ export async function catchError<
   errorsToCatch?: E[],
 ): Promise<Result<T, InstanceType<E>>> {
   try {
-    const data = await (typeof promiseOrFn === 'function' ? (promiseOrFn as Function)() : promiseOrFn)
+    const data = await (typeof promiseOrFn === 'function'
+      ? (promiseOrFn as Function)()
+      : promiseOrFn)
     return ok(data) as any
   } catch (error: any) {
     if (
@@ -43,13 +45,21 @@ export async function catchError<
   }
 }
 
+/** Error returned by `catchErrorWithTimeout` when the operation does not settle in time. */
+export class TimeoutError extends Error {
+  override readonly name = 'TimeoutError'
+}
+
+/** Largest delay supported by `setTimeout`; anything above it would fire almost immediately. */
+const MAX_TIMER_DELAY = 2 ** 31 - 1
+
 /**
  * Execute an operation with a timeout and return its outcome wrapped in a `Result`.
  *
  * @param promiseOrFn - A Promise or a function that returns a value or a Promise.
- * @param timeoutMs - Maximum time to wait in milliseconds before the operation is considered timed out.
+ * @param timeoutMs - Maximum time to wait in milliseconds before the operation is considered timed out. `Infinity` and values above the timer limit (2^31 - 1, about 24.8 days) never time out.
  * @param errorsToCatch - Optional array of Error classes to catch; if provided, thrown errors that are instances of any listed class (and the base `Error` for the timeout) are returned as `err`, otherwise non-matching errors are rethrown.
- * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when the operation throws or the timeout elapses. The error will be an instance of one of the provided error classes or a generic `Error` for timeouts.
+ * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when the operation throws or the timeout elapses. The error will be an instance of one of the provided error classes or a `TimeoutError` for timeouts.
  */
 export async function catchErrorWithTimeout<
   T,
@@ -68,8 +78,9 @@ export async function catchErrorWithTimeout<
         : Promise.resolve(promiseOrFn)
 
     const timeoutPromise = new Promise<never>((_, reject) => {
+      if (timeoutMs > MAX_TIMER_DELAY) return
       timeoutId = setTimeout(() => {
-        reject(new Error(`Operation timed out after ${timeoutMs}ms`))
+        reject(new TimeoutError(`Operation timed out after ${timeoutMs}ms`))
       }, timeoutMs)
     })
 

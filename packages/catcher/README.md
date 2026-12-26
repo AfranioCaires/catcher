@@ -70,6 +70,7 @@ const [error, data] = await catchError(() => fetchData())
 #### catchErrorWithTimeout(promiseOrFn, timeoutMs, errorsToCatch?)
 
 Handles operations that might hang by adding a timeout. Accepts a Promise or a function that returns a Promise.
+Timeouts return an exported `TimeoutError`, so you can detect them with `instanceof`. `Infinity` and values above 2^31 - 1 ms never time out.
 
 ### Sync Operations
 

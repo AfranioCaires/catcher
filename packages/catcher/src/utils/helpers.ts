@@ -22,10 +22,7 @@ export function fromThrowable<
   T,
   E extends new (...args: any[]) => Error = new (...args: any[]) => Error,
   Args extends any[] = any[],
->(
-  fn: (...args: Args) => T,
-  errorsToCatch?: E[],
-): (...args: Args) => Result<T, InstanceType<E>> {
+>(fn: (...args: Args) => T, errorsToCatch?: E[]): (...args: Args) => Result<T, InstanceType<E>> {
   return (...args: Args) => catchErrorSync(() => fn(...args), errorsToCatch) as any
 }
 

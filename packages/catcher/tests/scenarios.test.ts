@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest'
+
 import { catchError, catchErrorAll } from '../src/index'
 
 class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message)
     this.name = 'ApiError'
   }
@@ -21,11 +25,11 @@ const api = {
     if (id === 500) throw new Error('Internal Server Error')
     return { id, name: 'John Doe', role: 'user' }
   },
-  
+
   async getPermissions(role: string) {
     if (role === 'guest') throw new ApiError(403, 'Forbidden')
     return ['read', 'write']
-  }
+  },
 }
 
 describe('E2E Scenarios', () => {
@@ -45,13 +49,13 @@ describe('E2E Scenarios', () => {
 
   it('Scenario 2: Chaining operations with result methods', async () => {
     const userRes = await catchError(api.getUser(1))
-    
+
     if (userRes.isErr()) {
       throw new Error('Should not fail')
     }
 
     const permsRes = await catchError(api.getPermissions(userRes.data.role))
-    
+
     expect(permsRes.isOk()).toBe(true)
     expect(permsRes.data).toContain('read')
   })
@@ -77,17 +81,17 @@ describe('E2E Scenarios', () => {
 
   it('Scenario 4: Batch processing with mixed results', async () => {
     const ids = [1, 404, 2]
-    
+
     const results = await catchErrorAll(
-      ids.map(id => ({
+      ids.map((id) => ({
         promise: api.getUser(id),
         errorsToCatch: [ApiError],
         handler: (err) => {
           if (err instanceof ApiError && err.status === 404) {
             return { id: 0, name: 'Anonymous', role: 'guest' }
           }
-        }
-      }))
+        },
+      })),
     )
 
     expect(results[0].data?.id).toBe(1)
@@ -102,9 +106,9 @@ describe('E2E Scenarios', () => {
     }
 
     const input = { name: 'Test' }
-    
+
     const result = await catchError(async () => validate(input), [ValidationError])
-    
+
     expect(result.isErr()).toBe(true)
     const error = result.unwrapErr()
     expect(error).toBeInstanceOf(ValidationError)

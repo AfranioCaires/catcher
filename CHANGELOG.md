@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.5] - 2026-12-26
+
+### Added
+
+- **Identifiable Timeouts**: `catchErrorWithTimeout` now returns an exported `TimeoutError`, which extends `Error`, so timeouts can be detected with `instanceof`.
+
+### Fixed
+
+- **Thenables in Batches**: `catchErrorAll` no longer reports `ok(undefined)` without running awaitables that are not native Promises, such as lazy ORM queries.
+- **Async Batch Handlers**: `catchErrorAll` now awaits handlers that return a Promise instead of storing the pending Promise as data.
+- **Large Timeouts**: `Infinity` and timeouts above the `setTimeout` limit no longer expire almost immediately; they never time out.
+
+### CI
+
+- Publishing now runs the tests and checks that the tag matches the package version.
+- The formatting job now fails on unformatted core library files instead of rewriting them.
+
 ## [1.0.4] - 2026-05-18
 
 ### Fixed

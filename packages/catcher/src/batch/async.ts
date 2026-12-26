@@ -11,16 +11,21 @@ export type CatchErrorAllInput<T> =
   | readonly [
       Promise<T> | (() => Promise<T>),
       (new (...args: any[]) => Error)[],
-      (error: any) => T | void,
+      (error: any) => T | void | Promise<T | void>,
     ]
   | {
       promise: Promise<T> | (() => Promise<T>)
       timeoutMs?: number
       errorsToCatch?: (new (...args: any[]) => Error)[]
-      handler?: (error: any) => T | void
+      handler?: (error: any) => T | void | Promise<T | void>
     }
 
 type InferInput<T> = T extends CatchErrorAllInput<infer R> ? R : never
+
+/** Detects any awaitable, including lazy ORM queries that are not native Promises. */
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return typeof (value as { then?: unknown } | null | undefined)?.then === 'function'
+}
 
 /**
  * Runs multiple asynchronous operations concurrently and returns their Results.
@@ -39,7 +44,7 @@ export function catchErrorAll<T extends readonly CatchErrorAllInput<any>[]>(
  * Each input may be a `Promise`, a function that returns a `Promise`, a tuple, or a config object.
  * Tuples have the form `[promiseOrFn, errorsToCatch?, handler?]`. Config objects have `{ promise, timeoutMs?, errorsToCatch?, handler? }`.
  * If `timeoutMs` is provided for an input, that input is subject to a timeout. If `errorsToCatch` is provided, only instances of those error constructors are caught.
- * If an input's `handler` is provided and returns a non-`undefined` value when an error occurs, that value is used as a successful result for that input.
+ * If an input's `handler` is provided and returns a non-`undefined` value (directly or through a Promise) when an error occurs, that value is used as a successful result for that input.
  *
  * @param inputs - Array of inputs to execute and capture; each element follows one of the supported input shapes described above.
  * @returns A tuple whose elements correspond to `inputs`; each element is a `Result` containing the input's fulfilled value or an `Error`.
@@ -52,7 +57,7 @@ export function catchErrorAll<T extends readonly CatchErrorAllInput<any>[]>(inpu
       let errorsToCatch: (new (...args: any[]) => Error)[] | undefined
       let handler: ((error: any) => any | void) | undefined
 
-      if (input instanceof Promise || typeof input === 'function') {
+      if (typeof input === 'function' || isThenable(input)) {
         promiseOrFn = input as any
       } else if (Array.isArray(input)) {
         ;[promiseOrFn, errorsToCatch, handler] = input as any
@@ -65,7 +70,7 @@ export function catchErrorAll<T extends readonly CatchErrorAllInput<any>[]>(inpu
         : catchError(promiseOrFn as any, errorsToCatch))
 
       if (result.isErr() && handler) {
-        const fallback = handler(result.error)
+        const fallback = await handler(result.error)
         if (fallback !== undefined) return ok(fallback)
       }
 

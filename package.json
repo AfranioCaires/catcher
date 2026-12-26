@@ -6,6 +6,7 @@
     "test": "pnpm -r test",
     "lint": "oxlint packages",
     "format": "oxfmt packages --write",
+    "format:check": "oxfmt packages/catcher --check",
     "dev": "pnpm -r dev"
   },
   "devDependencies": {
