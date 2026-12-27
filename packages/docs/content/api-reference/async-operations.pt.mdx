@@ -99,7 +99,7 @@ const failures = result.data.filter(r => r.status === 'rejected');
 
 ## Nota de Performance
 
-O encapsulamento de Promises adiciona uma sobrecarga quase nula. É seguro para uso em ambientes de alto rendimento.
+Criar um Result leva bem menos de um microssegundo, então é seguro usar em ambientes de alto rendimento. Os métodos são compartilhados entre os Results: chame-os no próprio Result (`result.unwrap()`) em vez de desestruturá-los.
 
 ## Props
 

@@ -1,13 +1,125 @@
 import { Result, ResultFailure, ResultMethods, ResultSuccess } from './types'
 
 /**
+ * `Array` typed as a fixed `[error, data]` pair. Its own methods are hidden from the type because
+ * `map` and `flatMap` have a different meaning on a Result.
+ */
+const Pair = Array as unknown as new (error: unknown, data: unknown) => { 0: unknown; 1: unknown }
+
+/** Behavior shared by both states. Results are real arrays, so they destructure as tuples. */
+abstract class BaseResult extends Pair {
+  /** Array methods such as `slice` and `filter` return plain arrays, not Results. */
+  static get [Symbol.species]() {
+    return Array
+  }
+
+  get error() {
+    return this[0]
+  }
+
+  get data() {
+    return this[1]
+  }
+}
+
+class Ok<T> extends BaseResult implements ResultMethods<T, never> {
+  declare 1: T
+
+  isOk(): this is ResultSuccess<T, never> {
+    return true
+  }
+  isErr(): this is ResultFailure<T, never> {
+    return false
+  }
+  unwrap(): T {
+    return this[1]
+  }
+  unwrapErr(): never {
+    throw this[1]
+  }
+  getOrElse(): T {
+    return this[1]
+  }
+  map<U>(fn: (data: T) => U): Result<U, never> {
+    return ok(fn(this[1]))
+  }
+  mapErr(): any {
+    return this
+  }
+  andThen<U, F>(fn: (data: T) => Result<U, F>): Result<U, F> {
+    return fn(this[1])
+  }
+  flatMap<U, F>(fn: (data: T) => Result<U, F>): Result<U, F> {
+    return this.andThen(fn)
+  }
+  orElse(): any {
+    return this
+  }
+  tap(fn: (data: T) => void): any {
+    fn(this[1])
+    return this
+  }
+  tapErr(): any {
+    return this
+  }
+  toPromise(): Promise<T> {
+    return Promise.resolve(this[1])
+  }
+}
+
+class Err<E> extends BaseResult implements ResultMethods<never, E> {
+  declare 0: E
+
+  isOk(): this is ResultSuccess<never, E> {
+    return false
+  }
+  isErr(): this is ResultFailure<never, E> {
+    return true
+  }
+  unwrap(): never {
+    throw this[0]
+  }
+  unwrapErr(): E {
+    return this[0]
+  }
+  getOrElse<D>(defaultValue: D): D {
+    return defaultValue
+  }
+  map(): any {
+    return this
+  }
+  mapErr<F>(fn: (error: E) => F): Result<never, F> {
+    return err(fn(this[0]))
+  }
+  andThen(): any {
+    return this
+  }
+  flatMap(): any {
+    return this
+  }
+  orElse<U, F>(fn: (error: E) => Result<U, F>): Result<U, F> {
+    return fn(this[0])
+  }
+  tap(): any {
+    return this
+  }
+  tapErr(fn: (error: E) => void): any {
+    fn(this[0])
+    return this
+  }
+  toPromise(): Promise<never> {
+    return Promise.reject(this[0])
+  }
+}
+
+/**
  * Creates a successful Result that contains the provided value.
  *
  * @param data - The success value to store in the Result.
  * @returns A Result representing success that contains `data`.
  */
 export function ok<T>(data: T): Result<T, never> {
-  return makeResult<T, never>(undefined, data, OK_SYMBOL)
+  return new Ok<T>(undefined, data) as unknown as Result<T, never>
 }
 
 /**
@@ -17,120 +129,13 @@ export function ok<T>(data: T): Result<T, never> {
  * @returns A `Result` in the error state containing `error`
  */
 export function err<E>(error: E): Result<never, E> {
-  return makeResult(error, undefined, 'err') as any
+  return new Err<E>(error, undefined) as unknown as Result<never, E>
 }
 
-const OK_SYMBOL = Symbol('ok')
-
 /**
- * Internal factory to create the Result object.
- * Implements the hybrid Object/Tuple structure.
+ * Creates a Result from its parts. Any status other than `'err'` with no error is a success.
+ * @deprecated Internal helper kept for compatibility. Use `ok` or `err`.
  */
-export function makeResult<T, E>(
-  error: E,
-  data: undefined,
-  status: typeof OK_SYMBOL | 'err',
-): ResultFailure<T, E>
-export function makeResult<T, E>(
-  error: undefined,
-  data: T,
-  status: typeof OK_SYMBOL,
-): ResultSuccess<T, E>
-/**
- * Create a Result value representing either success or failure.
- *
- * The returned value is an array-like Result<T, E> with numeric indices [error, data],
- * enumerables for `error` and `data`, and all standard Result methods attached
- * (isOk, isErr, unwrap, unwrapErr, getOrElse, map, mapErr, andThen/flatMap,
- * orElse, tap, tapErr, toPromise).
- *
- * @param error - The failure payload when creating an error Result; pass `undefined` for a success Result.
- * @param data - The success payload when creating a success Result; optional for error Results.
- * @param status - Discriminator that determines intended status: use `OK_SYMBOL` to permit a success Result or `'err'` to force an error Result. A Result is considered successful only when `status === OK_SYMBOL` and `error === undefined`.
- * @returns A Result<T, E> representing either success (containing `data`) or failure (containing `error`).
- */
-export function makeResult<T, E>(
-  error: E | undefined,
-  data?: T,
-  status: typeof OK_SYMBOL | 'err' = OK_SYMBOL,
-): Result<T, E> {
-  const isOkStatus = status === OK_SYMBOL && error === undefined
-
-  const methods: ResultMethods<T, E> = {
-    isOk(this: Result<T, E>): this is ResultSuccess<T, E> {
-      return isOkStatus
-    },
-    isErr(this: Result<T, E>): this is ResultFailure<T, E> {
-      return !isOkStatus
-    },
-    unwrap() {
-      if (!isOkStatus) throw error
-      return data as T
-    },
-    unwrapErr() {
-      if (isOkStatus) throw data
-      return error as E
-    },
-    getOrElse<D>(defaultValue: D): T | D {
-      return !isOkStatus ? defaultValue : (data as T)
-    },
-    map<U>(fn: (data: T) => U): Result<U, E> {
-      return !isOkStatus ? (this as any) : ok(fn(data as T))
-    },
-    mapErr<F>(fn: (error: E) => F): Result<T, F> {
-      return isOkStatus ? (this as any) : err(fn(error as E))
-    },
-    andThen<U, F>(fn: (data: T) => Result<U, F>): Result<U, E | F> {
-      return !isOkStatus ? (this as any) : fn(data as T)
-    },
-    flatMap<U, F>(fn: (data: T) => Result<U, F>): Result<U, E | F> {
-      return this.andThen(fn)
-    },
-    orElse<U, F>(fn: (error: E) => Result<U, F>): Result<T | U, F> {
-      return isOkStatus ? (this as any) : fn(error as E)
-    },
-    tap(fn: (data: T) => void): Result<T, E> {
-      if (isOkStatus) fn(data as T)
-      return this as any
-    },
-    tapErr(fn: (error: E) => void): Result<T, E> {
-      if (!isOkStatus) fn(error as E)
-      return this as any
-    },
-    toPromise(): Promise<T> {
-      return !isOkStatus ? Promise.reject(error) : Promise.resolve(data as T)
-    },
-  }
-
-  const result = Object.assign([error, data], {
-    error,
-    data,
-    0: error,
-    1: data,
-    ...methods,
-    [Symbol.iterator]: function* () {
-      yield error
-      yield data
-    },
-  })
-
-  Object.defineProperties(result, {
-    error: { enumerable: false },
-    data: { enumerable: false },
-    isOk: { enumerable: false },
-    isErr: { enumerable: false },
-    unwrap: { enumerable: false },
-    unwrapErr: { enumerable: false },
-    getOrElse: { enumerable: false },
-    map: { enumerable: false },
-    mapErr: { enumerable: false },
-    andThen: { enumerable: false },
-    flatMap: { enumerable: false },
-    orElse: { enumerable: false },
-    tap: { enumerable: false },
-    tapErr: { enumerable: false },
-    toPromise: { enumerable: false },
-  })
-
-  return result as any
+export function makeResult<T, E>(error: E | undefined, data?: T, status?: unknown): Result<T, E> {
+  return status === 'err' || error !== undefined ? err(error as E) : ok(data as T)
 }

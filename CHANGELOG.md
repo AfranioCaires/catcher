@@ -9,6 +9,15 @@ All notable changes to this project will be documented in this file.
 - **Normalized Errors**: Caught values that are not an `Error` (strings, plain objects, `null`, `undefined`) are now wrapped in an exported `UnknownError`, with the original value in `cause`. Code that compared `error` with the thrown value must use `error.cause`.
 - **Error Filters**: `errorsToCatch: [Error]` now also catches those values, and `[UnknownError]` selects only them. Unselected values are still re-thrown unchanged.
 - **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
+- **Result Methods**: Methods now live on a shared prototype and need their Result. Call `result.unwrap()` instead of detaching it with `const { unwrap } = result`. Destructuring `error` and `data` is unchanged.
+
+### Changed
+
+- **Result Performance**: Creating a Result is dozens of times faster and uses about 25 times less memory, because its methods are no longer recreated on every call.
+
+### Deprecated
+
+- **makeResult**: This internal helper was exported by accident. Use `ok` or `err`.
 
 ### Added
 

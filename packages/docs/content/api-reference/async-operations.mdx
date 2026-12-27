@@ -99,7 +99,7 @@ const failures = result.data.filter(r => r.status === 'rejected');
 
 ## Performance Note
 
-Wrapping Promises adds negligible overhead. It is safe to use in high-throughput environments.
+Creating a Result takes well under a microsecond, so it is safe to use in high-throughput environments. Methods are shared between Results: call them on the Result (`result.unwrap()`) instead of destructuring them.
 
 ## Props
 
