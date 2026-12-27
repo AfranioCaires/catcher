@@ -64,7 +64,7 @@ export async function catchErrorWithTimeout<T, const C extends ErrorConstructors
   promise: Promise<T>,
   timeoutMs: number,
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C> | Error>>
+): Promise<Result<T, CaughtError<C> | TimeoutError>>
 export async function catchErrorWithTimeout<T>(
   fn: () => T | Promise<T>,
   timeoutMs: number,
@@ -73,7 +73,7 @@ export async function catchErrorWithTimeout<T, const C extends ErrorConstructors
   fn: () => T | Promise<T>,
   timeoutMs: number,
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C> | Error>>
+): Promise<Result<T, CaughtError<C> | TimeoutError>>
 export async function catchErrorWithTimeout<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   timeoutMs: number,

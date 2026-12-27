@@ -1,6 +1,7 @@
 import { catchError, catchErrorWithTimeout } from '../core/catchers'
 import { ok } from '../core/factories'
-import { CaughtError, ErrorConstructors, Result } from '../core/types'
+import { ErrorConstructors, Result } from '../core/types'
+import { BatchHandler, InferBatchError, InferFallback } from './types'
 
 type AsyncOperation<T> = Promise<T> | (() => T | Promise<T>)
 
@@ -10,12 +11,12 @@ export type CatchErrorAllInput<T> =
   | (() => T | Promise<T>)
   | readonly [AsyncOperation<T>]
   | readonly [AsyncOperation<T>, ErrorConstructors]
-  | readonly [AsyncOperation<T>, ErrorConstructors, (error: Error) => T | void | Promise<T | void>]
+  | readonly [AsyncOperation<T>, ErrorConstructors, BatchHandler<T | Promise<T | void>>]
   | {
       promise: AsyncOperation<T>
       timeoutMs?: number
       errorsToCatch?: ErrorConstructors
-      handler?: (error: Error) => T | void | Promise<T | void>
+      handler?: BatchHandler<T | Promise<T | void>>
     }
 
 type InferOperation<T> =
@@ -26,16 +27,6 @@ type InferInput<T> = T extends readonly [infer Operation, ...unknown[]]
   : T extends { promise: infer Operation }
     ? InferOperation<Operation>
     : InferOperation<T>
-
-type InferInputError<T> = T extends readonly [
-  unknown,
-  infer C extends ErrorConstructors,
-  ...unknown[],
-]
-  ? CaughtError<C>
-  : T extends { errorsToCatch: infer C extends ErrorConstructors }
-    ? CaughtError<C>
-    : Error
 
 /** Detects any awaitable, including lazy ORM queries that are not native Promises. */
 function isThenable(value: unknown): value is PromiseLike<unknown> {
@@ -50,7 +41,10 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 export function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]>(
   inputs: T,
 ): Promise<{
-  -readonly [K in keyof T]: Result<InferInput<T[K]>, InferInputError<T[K]>>
+  -readonly [K in keyof T]: Result<
+    InferInput<T[K]> | Awaited<InferFallback<T[K]>>,
+    InferBatchError<T[K]>
+  >
 }>
 
 /**
@@ -70,7 +64,7 @@ export function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]
       let promiseOrFn: Promise<any> | (() => any | Promise<any>)
       let timeoutMs: number | undefined
       let errorsToCatch: ErrorConstructors | undefined
-      let handler: ((error: Error) => any | void) | undefined
+      let handler: BatchHandler<any> | undefined
 
       if (typeof input === 'function' || isThenable(input)) {
         promiseOrFn = input as any

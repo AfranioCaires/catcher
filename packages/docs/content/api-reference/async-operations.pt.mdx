@@ -150,7 +150,7 @@ O encapsulamento de Promises adiciona uma sobrecarga quase nula. É seguro para 
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, E | Error>>',
+      type: 'Promise<Result<T, E | TimeoutError>>',
       description: 'Timeouts retornam como erro; erros da operação que não correspondem ao filtro são relançados.',
     },
   ]}

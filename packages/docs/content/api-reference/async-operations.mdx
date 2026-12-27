@@ -150,7 +150,7 @@ Wrapping Promises adds negligible overhead. It is safe to use in high-throughput
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, E | Error>>',
+      type: 'Promise<Result<T, E | TimeoutError>>',
       description: 'Timeouts are returned as errors; non-matching operation errors are re-thrown.',
     },
   ]}

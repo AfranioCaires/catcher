@@ -1,17 +1,18 @@
 import { catchErrorSync } from '../core/catchers'
 import { ok } from '../core/factories'
-import { CaughtError, ErrorConstructors, Result } from '../core/types'
+import { ErrorConstructors, Result } from '../core/types'
+import { BatchHandler, InferBatchError, InferFallback } from './types'
 
 /** Allowed input types for batch catchErrorAllSync operations. */
 export type CatchErrorAllSyncInput<T> =
   | (() => T)
   | readonly [() => T]
   | readonly [() => T, ErrorConstructors]
-  | readonly [() => T, ErrorConstructors, (error: Error) => T | void]
+  | readonly [() => T, ErrorConstructors, BatchHandler<T>]
   | {
       fn: () => T
       errorsToCatch?: ErrorConstructors
-      handler?: (error: Error) => T | void
+      handler?: BatchHandler<T>
     }
 
 type InferInputSync<T> = T extends () => infer R
@@ -24,16 +25,6 @@ type InferInputSync<T> = T extends () => infer R
       ? R
       : never
 
-type InferInputSyncError<T> = T extends readonly [
-  unknown,
-  infer C extends ErrorConstructors,
-  ...unknown[],
-]
-  ? CaughtError<C>
-  : T extends { errorsToCatch: infer C extends ErrorConstructors }
-    ? CaughtError<C>
-    : Error
-
 /**
  * Runs multiple synchronous operations and returns their Results.
  * @param inputs Array of functions or configured inputs.
@@ -41,7 +32,10 @@ type InferInputSyncError<T> = T extends readonly [
 export function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInput<any>[]>(
   inputs: T,
 ): {
-  -readonly [K in keyof T]: Result<InferInputSync<T[K]>, InferInputSyncError<T[K]>>
+  -readonly [K in keyof T]: Result<
+    InferInputSync<T[K]> | InferFallback<T[K]>,
+    InferBatchError<T[K]>
+  >
 }
 
 /**
@@ -64,7 +58,7 @@ export function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInpu
   return inputs.map((input) => {
     let fn: () => any
     let errorsToCatch: ErrorConstructors | undefined
-    let handler: ((error: Error) => any | void) | undefined
+    let handler: BatchHandler<any> | undefined
 
     if (typeof input === 'function') {
       fn = input
