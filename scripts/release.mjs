@@ -4,7 +4,7 @@
  *   node scripts/release.mjs check          validate the package; stricter when the version is unreleased
  *   node scripts/release.mjs plan           same checks, then write `publish`, `version`, `dist_tag` and `latest`
  *   node scripts/release.mjs notes <ver>    print the changelog section of a version
- *   node scripts/release.mjs wait <ver>     wait until npm serves a version
+ *   node scripts/release.mjs wait <ver>     wait until npm lists a version and serves its tarball
  */
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
@@ -89,6 +89,12 @@ async function fetchPackage(name) {
   return response.json()
 }
 
+/** npm lists a version shortly before its tarball can be downloaded. */
+async function isInstallable(name, version) {
+  const tarball = (await fetchPackage(name)).versions[version]?.dist.tarball
+  return Boolean(tarball) && (await fetch(tarball, { method: 'HEAD' })).ok
+}
+
 function tagExists(version) {
   const args = ['ls-remote', '--tags', 'origin', `refs/tags/v${version}`]
   return execFileSync('git', args, { encoding: 'utf8' }).trim() !== ''
@@ -110,12 +116,14 @@ async function main([command, argument]) {
     const deadline = Date.now() + 20 * 60_000
     while (Date.now() < deadline) {
       // A registry hiccup must not end the wait.
-      const found = await fetchPackage(pkg.name).catch((error) => console.warn(error.message))
-      if (found?.versions[argument]) return
+      const ready = await isInstallable(pkg.name, argument).catch((error) => {
+        console.warn(error.message)
+      })
+      if (ready) return
       console.log(`Waiting for ${pkg.name}@${argument}...`)
       await sleep(15_000)
     }
-    throw new Error(`${pkg.name}@${argument} did not appear on npm in 20 minutes`)
+    throw new Error(`${pkg.name}@${argument} was not installable from npm in 20 minutes`)
   }
 
   if (command !== 'check' && command !== 'plan') throw new Error(`Unknown command: ${command}`)

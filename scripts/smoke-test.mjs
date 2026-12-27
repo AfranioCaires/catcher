@@ -8,6 +8,7 @@ import { execSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const packageDir = fileURLToPath(new URL('../packages/catcher', import.meta.url))
@@ -40,7 +41,17 @@ try {
   writeFileSync(join(project, 'package.json'), '{ "private": true }')
   writeFileSync(join(project, 'usage.cjs'), usage)
   const options = { cwd: project, stdio: 'inherit' }
-  execSync(`npm install --ignore-scripts --no-audit --no-fund --prefer-online "${spec}"`, options)
+  const install = `npm install --ignore-scripts --no-audit --no-fund --prefer-online "${spec}"`
+  // A new version reaches npm's servers at different times, so a first install may fail.
+  for (let retries = version ? 5 : 0; ; retries--) {
+    try {
+      execSync(install, options)
+      break
+    } catch (error) {
+      if (retries === 0) throw error
+      await sleep(15_000)
+    }
+  }
   execSync('node usage.cjs', options)
   console.log(`${spec} works from ESM and CommonJS.`)
 } finally {
