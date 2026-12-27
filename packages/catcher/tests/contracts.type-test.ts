@@ -7,6 +7,7 @@ import {
   catchAsyncGenerator,
   catchGenerator,
   catchErrorSync,
+  fromAsyncThrowable,
   fromPromise,
   fromThrowable,
   TimeoutError,
@@ -108,6 +109,35 @@ async function assertBatchTimeoutAndHandlerContracts() {
   if (syncTuple.isOk()) expectTypeOf(syncTuple.data).toEqualTypeOf<number | string>()
 }
 
+async function assertMatchAndAsyncThrowableContracts() {
+  const load = async (id: number, force?: boolean) => ({ id, force })
+  const safe = fromAsyncThrowable(load, [CustomError])
+  expectTypeOf(safe).parameters.toEqualTypeOf<[id: number, force?: boolean]>()
+
+  const result = await safe(1)
+  if (result.isOk()) expectTypeOf(result.data.id).toEqualTypeOf<number>()
+  if (result.isErr()) expectTypeOf(result.error).toEqualTypeOf<CustomError>()
+
+  const matched = result.match({
+    ok: (data) => data.id,
+    err: (error) => {
+      expectTypeOf(error).toEqualTypeOf<CustomError>()
+      return error.message
+    },
+  })
+  expectTypeOf(matched).toEqualTypeOf<number | string>()
+  expectTypeOf(result.getOrElseWith(() => null)).toEqualTypeOf<{
+    id: number
+    force: boolean | undefined
+  } | null>()
+
+  // @ts-expect-error both states must be handled
+  result.match({ ok: () => 1 })
+
+  const unfiltered = await fromAsyncThrowable(load)(1)
+  if (unfiltered.isErr()) expectTypeOf(unfiltered.error).toEqualTypeOf<Error>()
+}
+
 function assertSyncContracts() {
   const unfilteredResult = catchErrorSync(() => 1)
   if (unfilteredResult.isErr()) expectTypeOf(unfilteredResult.error).toEqualTypeOf<Error>()
@@ -182,3 +212,4 @@ void assertGeneratorContracts
 void assertAsyncGeneratorContracts
 void assertTupleNarrowing
 void assertBatchTimeoutAndHandlerContracts
+void assertMatchAndAsyncThrowableContracts

@@ -40,6 +40,12 @@ class Ok<T> extends BaseResult implements ResultMethods<T, never> {
   getOrElse(): T {
     return this[1]
   }
+  getOrElseWith(): T {
+    return this[1]
+  }
+  match<A>(handlers: { ok: (data: T) => A }): A {
+    return handlers.ok(this[1])
+  }
   map<U>(fn: (data: T) => U): Result<U, never> {
     return ok(fn(this[1]))
   }
@@ -84,6 +90,12 @@ class Err<E> extends BaseResult implements ResultMethods<never, E> {
   }
   getOrElse<D>(defaultValue: D): D {
     return defaultValue
+  }
+  getOrElseWith<D>(fn: (error: E) => D): D {
+    return fn(this[0])
+  }
+  match<B>(handlers: { err: (error: E) => B }): B {
+    return handlers.err(this[0])
   }
   map(): any {
     return this

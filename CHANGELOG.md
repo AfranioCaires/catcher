@@ -21,6 +21,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **match**: `result.match({ ok, err })` handles both states and returns a value.
+- **getOrElseWith**: Computes a fallback from the error, only on failure. `getOrElse` is unchanged.
+- **fromAsyncThrowable**: Wraps an async function so it resolves to a `Result`. `fromThrowable` cannot catch rejections.
 - **Generator Support**: Added lazy `catchGenerator` and `catchAsyncGenerator` APIs that wrap yielded values in `Result`, preserve final return values, forward `next()` input, and close their sources when iteration stops early. If the source fails in `finally` after an early stop, that error is thrown to the consumer.
 - **Coverage Enforcement**: Added type-contract checks and mandatory 100% coverage thresholds for statements, branches, functions, and lines in `@catcherjs/core`.
 

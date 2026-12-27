@@ -90,6 +90,34 @@ Executes a side-effect if the result is an error.
 
 ## Utility Methods
 
+### `match`
+
+Handles both states and returns the value of the handler that ran. TypeScript requires both handlers.
+
+<CodeBlock
+  filename="match.ts"
+  language="typescript"
+  code={`import { catchError } from '@catcherjs/core';
+
+const message = (await catchError(fetchUser(1))).match({
+  ok: (user) => user.name,
+  err: (error) => error.message
+});`}
+/>
+
+### `getOrElseWith`
+
+Computes a fallback from the error, only when the result is a failure. Use `getOrElse` when the fallback is already available.
+
+<CodeBlock
+  filename="get-or-else-with.ts"
+  language="typescript"
+  code={`const user = result.getOrElseWith((error) => {
+  logger.warn(error);
+  return createGuest();
+});`}
+/>
+
 ### `unwrapErr`
 
 Returns the contained error if the result is a failure. Throws the contained data if it is a success (the opposite of `unwrap`).
@@ -135,6 +163,16 @@ const value = await result.toPromise();`}
       prop: 'getOrElse(defaultValue)',
       type: 'T | D',
       description: 'Returns data if success, or the provided default if failure.',
+    },
+    {
+      prop: 'getOrElseWith(fn)',
+      type: 'T | D',
+      description: 'Returns data if success, or the value computed from the error if failure.',
+    },
+    {
+      prop: 'match({ ok, err })',
+      type: 'A | B',
+      description: 'Calls the handler for the current state and returns its value.',
     },
     {
       prop: 'map(fn)',

@@ -145,3 +145,35 @@ describe('Result Methods', () => {
     await expect(err(error).toPromise()).rejects.toThrow(error)
   })
 })
+
+describe('match()', () => {
+  it('calls only the handler for the current state', () => {
+    const handlers = { ok: vi.fn((n: number) => n + 1), err: vi.fn((e: string) => `${e}!`) }
+
+    expect(ok(1).match(handlers)).toBe(2)
+    expect(handlers.err).not.toHaveBeenCalled()
+
+    handlers.ok.mockClear()
+    expect(err('fail').match(handlers)).toBe('fail!')
+    expect(handlers.ok).not.toHaveBeenCalled()
+  })
+
+  it('treats err(undefined) as a failure', () => {
+    expect(err(undefined).match({ ok: () => 'ok', err: () => 'err' })).toBe('err')
+  })
+})
+
+describe('getOrElseWith()', () => {
+  it('computes the value from the error only on failure', () => {
+    const fallback = vi.fn((error: string) => error.length)
+    expect(ok(0).getOrElseWith(fallback)).toBe(0)
+    expect(fallback).not.toHaveBeenCalled()
+    expect(err('fail').getOrElseWith(fallback)).toBe(4)
+  })
+
+  it('leaves getOrElse() returning functions as plain values', () => {
+    const fallback = vi.fn()
+    expect(err('fail').getOrElse(fallback)).toBe(fallback)
+    expect(fallback).not.toHaveBeenCalled()
+  })
+})

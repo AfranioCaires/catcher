@@ -50,6 +50,18 @@ export interface ResultMethods<T, E> {
   getOrElse<D>(defaultValue: D): T | D
 
   /**
+   * Returns the contained data if success, or computes a value from the error if failure.
+   * @param fn Function called with the error only when the result is a failure.
+   */
+  getOrElseWith<D>(fn: (error: E) => D): T | D
+
+  /**
+   * Calls the handler for the current state and returns its value.
+   * @param handlers One function for success and one for failure.
+   */
+  match<A, B>(handlers: { ok: (data: T) => A; err: (error: E) => B }): A | B
+
+  /**
    * Transforms the success data using the provided function.
    * If the result is a failure, it returns the failure as-is.
    * @param fn Function to transform the success data.
