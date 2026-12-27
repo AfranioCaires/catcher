@@ -84,8 +84,7 @@ html[data-theme='dark'] [data-line] span {
 
 pre code {
   white-space: pre-wrap;
-  font-family:
-    'Geist Mono', 'SF Mono', Monaco, 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.4rem;
   font-weight: 400;
@@ -102,8 +101,7 @@ pre code {
     pre code span {
       font-size: 12px;
       -webkit-text-size-adjust: none;
-      font-family:
-        'Geist Mono', 'SF Mono', Monaco, 'Inconsolata', 'Roboto Mono', 'Source Code Pro', monospace;
+      font-family: var(--font-mono);
     }
   }
 }

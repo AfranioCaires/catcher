@@ -235,13 +235,13 @@
 
 .code {
   font-size: 12px;
-  font-family: 'Geist Mono', monospace;
+  font-family: var(--font-mono);
   color: var(--prop-code-color);
 }
 
 .typeCode {
   font-size: 12px;
-  font-family: 'Geist Mono', monospace;
+  font-family: var(--font-mono);
   color: var(--prop-type-color);
 }
 
