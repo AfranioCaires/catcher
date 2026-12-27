@@ -1,7 +1,7 @@
 # API Reference - Catcher
 
 ```ts
-type ErrorClass = new (...args: any[]) => Error;
+type ErrorClass = abstract new (...args: any[]) => Error;
 type CaughtError<C extends readonly ErrorClass[]> =
   C extends readonly [] ? Error :
   number extends C['length'] ? Error :
@@ -131,7 +131,9 @@ function combineAll<T extends readonly Result<any, any>[]>(
 ## partition
 
 ```ts
-function partition<T, E>(results: Result<T, E>[]): { ok: T[]; err: E[] };
+function partition<const T extends readonly Result<any, any>[]>(
+  results: T,
+): { ok: UnwrapOk<T[number]>[]; err: UnwrapErr<T[number]>[] };
 ```
 
 ## fromNullable

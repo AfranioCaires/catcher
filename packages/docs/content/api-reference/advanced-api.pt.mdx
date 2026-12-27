@@ -20,7 +20,7 @@ Transforma os dados de sucesso usando uma função fornecida. Se o resultado for
 
 const result = catchErrorSync(() => JSON.parse('{"count": 5}'));
 
-const doubled = result.map(data => data.count \* 2);
+const doubled = result.map(data => data.count * 2);
 
 console.log(doubled.unwrap()); `}
 />

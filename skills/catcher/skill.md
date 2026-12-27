@@ -133,7 +133,7 @@ const result = await catchError(getUser(id)).then((r) =>
   r
     .map((user) => user.name.toUpperCase())
     .mapErr((e) => new AppError("User not found"))
-    .andThen((name) => validateName(name))
+    .andThen((name) => catchErrorSync(() => validateName(name)))
     .tap((name) => console.log("Name:", name))
     .tapErr((e) => logger.error(e))
     .getOrElse("Anonymous"),
@@ -245,12 +245,13 @@ const result = await fromPromise(axios.get("/api"), [AxiosError]);
 ```ts
 async function registerUser(dto: RegisterDTO): AsyncResult<User, AppError> {
   const emailResult = await catchError(checkEmailAvailable(dto.email));
-  if (emailResult.isErr()) return err(new AppError("Email in use"));
+  if (emailResult.isErr() || !emailResult.data) return err(new AppError("Email in use"));
 
   const hashResult = catchErrorSync(() => bcrypt.hashSync(dto.password, 10));
   if (hashResult.isErr()) return err(new AppError("Error generating hash"));
 
-  return catchError(db.user.create({ ...dto, password: hashResult.data }));
+  const created = await catchError<User>(db.user.create({ ...dto, password: hashResult.data }));
+  return created.mapErr(() => new AppError("Could not create user"));
 }
 ```
 
