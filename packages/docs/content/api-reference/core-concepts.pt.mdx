@@ -7,7 +7,7 @@ A `Catcher` é construída em torno do padrão Result. Em vez de lançar exceç�
 
 ## Dual API
 
-O objeto Result retornado pela biblioteca implementa tanto propriedades de objeto padrão quanto uma estrutura de união de tupla real (`[E, undefined] | [undefined, T]`). Isso permite consumo por objeto ou tupla. Como JavaScript pode lançar valores falsy, incluindo `undefined`, use `isOk()` ou `isErr()` quando o status precisar ser inequívoco.
+O objeto Result retornado pela biblioteca implementa tanto propriedades de objeto padrão quanto uma estrutura de união de tupla real (`[E, undefined] | [undefined, T]`). Isso permite consumo por objeto ou tupla. Valores que não são `Error` são envolvidos em um, então `if (error)` é confiável mesmo quando o código lança `null` ou `undefined`.
 
 
 ### Desestruturação (Tupla)
@@ -19,13 +19,13 @@ Esta abordagem imita o estilo de tratamento de erros encontrado em linguagens co
   language="typescript"
   code={`import { catchErrorSync } from '@catcherjs/core';
 
-const result = catchErrorSync(() => JSON.parse('{"valid": true}'));
+const [error, data] = catchErrorSync(() => JSON.parse('{"valid": true}'));
 
-if (result.isErr()) {
+if (error) {
 throw new Error('Parse failed');
 }
 
-console.log(result.data.valid);`}
+console.log(data.valid);`}
 />
 
 ### API de Objeto

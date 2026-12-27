@@ -1,14 +1,9 @@
-import { shouldCatchError } from '../core/error-filter'
+import { captureError } from '../core/error-filter'
 import { err, ok } from '../core/factories'
 import { CaughtError, ErrorConstructors, Result } from '../core/types'
 
 /** A synchronous generator or a factory that creates one. */
 export type GeneratorSource<Y, R, N> = Generator<Y, R, N> | (() => Generator<Y, R, N>)
-
-function captureGeneratorError(error: unknown, errorsToCatch?: ErrorConstructors) {
-  if (!shouldCatchError(error, errorsToCatch)) throw error
-  return err(error)
-}
 
 /**
  * Lazily wraps each yielded value in `ok`, yields one `err` for a caught failure,
@@ -16,7 +11,7 @@ function captureGeneratorError(error: unknown, errorsToCatch?: ErrorConstructors
  */
 export function catchGenerator<Y, R, N>(
   source: GeneratorSource<Y, R, N>,
-): Generator<Result<Y, unknown>, Result<R, unknown> | undefined, N>
+): Generator<Result<Y, Error>, Result<R, Error> | undefined, N>
 export function catchGenerator<Y, R, N, const C extends ErrorConstructors>(
   source: GeneratorSource<Y, R, N>,
   errorsToCatch: C,
@@ -24,7 +19,7 @@ export function catchGenerator<Y, R, N, const C extends ErrorConstructors>(
 export function catchGenerator<Y, R, N>(
   source: GeneratorSource<Y, R, N>,
   errorsToCatch?: ErrorConstructors,
-): Generator<Result<Y, unknown>, Result<R, unknown> | undefined, N>
+): Generator<Result<Y, Error>, Result<R, Error> | undefined, N>
 export function* catchGenerator<Y, R, N>(
   source: GeneratorSource<Y, R, N>,
   errorsToCatch?: ErrorConstructors,
@@ -34,7 +29,7 @@ export function* catchGenerator<Y, R, N>(
   try {
     generator = typeof source === 'function' ? source() : source
   } catch (error: unknown) {
-    yield captureGeneratorError(error, errorsToCatch)
+    yield err(captureError(error, errorsToCatch))
     return undefined
   }
 
@@ -49,7 +44,7 @@ export function* catchGenerator<Y, R, N>(
       try {
         step = generator.next(nextValue as N)
       } catch (error: unknown) {
-        yield captureGeneratorError(error, errorsToCatch)
+        yield err(captureError(error, errorsToCatch))
         return undefined
       }
 

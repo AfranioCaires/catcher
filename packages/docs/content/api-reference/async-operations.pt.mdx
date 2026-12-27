@@ -121,8 +121,8 @@ O encapsulamento de Promises adiciona uma sobrecarga quase nula. É seguro para 
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, unknown>> | Promise<Result<T, CaughtError<C>>>',
-      description: 'Sem filtros: Promise<Result<T, unknown>>. Com filtros de construtores: Promise<Result<T, CaughtError<C>>>.',
+      type: 'Promise<Result<T, Error>> | Promise<Result<T, CaughtError<C>>>',
+      description: 'Sem filtros: Promise<Result<T, Error>>. Com filtros de construtores: Promise<Result<T, CaughtError<C>>>.',
     },
   ]}
 />

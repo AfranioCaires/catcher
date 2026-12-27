@@ -56,7 +56,7 @@ describe('catchGenerator', () => {
     const generator = catchGenerator(factory)
     const failure = generator.next()
     expect(failure.done).toBe(false)
-    expect(failure.value?.error).toBe(reason)
+    expect(failure.value?.error?.cause).toBe(reason)
     expect(generator.next().done).toBe(true)
   })
 
@@ -145,7 +145,7 @@ describe('catchAsyncGenerator', () => {
     const generator = catchAsyncGenerator(factory)
     const failure = await generator.next()
     expect(failure.done).toBe(false)
-    expect(failure.value?.error).toBe(reason)
+    expect(failure.value?.error?.cause).toBe(reason)
     expect((await generator.next()).done).toBe(true)
   })
 

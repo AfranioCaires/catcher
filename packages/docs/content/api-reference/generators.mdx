@@ -62,7 +62,7 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 - A normal generator `return` is preserved as `ok(value)` for manual iterator consumers.
 - A caught failure is yielded once as `err`; non-matching filtered errors are re-thrown.
 - Breaking iteration closes the source generator so its `finally` blocks run.
-- Without filters, the error type is `unknown`. Constructor arrays infer the selected error union.
+- Without filters, the error type is `Error`. Constructor arrays infer the selected error union.
 
 ## Props
 

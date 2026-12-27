@@ -15,13 +15,19 @@ class CustomError extends Error {
   readonly code = 'CUSTOM'
 }
 
+async function assertTupleNarrowing() {
+  const [error, data] = await catchError(Promise.resolve({ name: 'Ana' }))
+  if (error) return expectTypeOf(error).toEqualTypeOf<Error>()
+  return expectTypeOf(data).toEqualTypeOf<{ name: string }>()
+}
+
 async function assertAsyncContracts() {
   const promiseResult = await catchError(Promise.resolve(1))
   if (promiseResult.isOk()) expectTypeOf(promiseResult.data).toEqualTypeOf<number>()
-  else expectTypeOf(promiseResult.error).toEqualTypeOf<unknown>()
+  else expectTypeOf(promiseResult.error).toEqualTypeOf<Error>()
 
   const functionResult = await catchError(() => 1)
-  if (functionResult.isErr()) expectTypeOf(functionResult.error).toEqualTypeOf<unknown>()
+  if (functionResult.isErr()) expectTypeOf(functionResult.error).toEqualTypeOf<Error>()
 
   const filteredResult = await catchError(() => 1, [CustomError, TypeError])
   if (filteredResult.isErr()) {
@@ -29,10 +35,10 @@ async function assertAsyncContracts() {
   }
 
   const emptyFilterResult = await catchError(() => 1, [])
-  if (emptyFilterResult.isErr()) expectTypeOf(emptyFilterResult.error).toEqualTypeOf<unknown>()
+  if (emptyFilterResult.isErr()) expectTypeOf(emptyFilterResult.error).toEqualTypeOf<Error>()
 
   const promised = await fromPromise(Promise.resolve('value'))
-  if (promised.isErr()) expectTypeOf(promised.error).toEqualTypeOf<unknown>()
+  if (promised.isErr()) expectTypeOf(promised.error).toEqualTypeOf<Error>()
 
   const [direct, tuple, configured] = await catchErrorAll([
     () => 1,
@@ -40,7 +46,7 @@ async function assertAsyncContracts() {
     { promise: () => true },
   ])
   if (direct.isOk()) expectTypeOf(direct.data).toEqualTypeOf<number>()
-  else expectTypeOf(direct.error).toEqualTypeOf<unknown>()
+  else expectTypeOf(direct.error).toEqualTypeOf<Error>()
   if (tuple.isOk()) expectTypeOf(tuple.data).toEqualTypeOf<string>()
   if (configured.isOk()) expectTypeOf(configured.data).toEqualTypeOf<boolean>()
 
@@ -52,21 +58,21 @@ async function assertAsyncContracts() {
 
 function assertSyncContracts() {
   const unfilteredResult = catchErrorSync(() => 1)
-  if (unfilteredResult.isErr()) expectTypeOf(unfilteredResult.error).toEqualTypeOf<unknown>()
+  if (unfilteredResult.isErr()) expectTypeOf(unfilteredResult.error).toEqualTypeOf<Error>()
 
   const filteredResult = catchErrorSync(() => 1, [CustomError])
   if (filteredResult.isErr()) expectTypeOf(filteredResult.error).toEqualTypeOf<CustomError>()
 
   const safe = fromThrowable((value: number) => value * 2)
   const safeResult = safe(2)
-  if (safeResult.isErr()) expectTypeOf(safeResult.error).toEqualTypeOf<unknown>()
+  if (safeResult.isErr()) expectTypeOf(safeResult.error).toEqualTypeOf<Error>()
 
   const [unfiltered, filtered] = catchErrorAllSync([
     () => 1,
     [() => 'two', [CustomError, TypeError]],
   ])
   if (unfiltered.isOk()) expectTypeOf(unfiltered.data).toEqualTypeOf<number>()
-  else expectTypeOf(unfiltered.error).toEqualTypeOf<unknown>()
+  else expectTypeOf(unfiltered.error).toEqualTypeOf<Error>()
   if (filtered.isErr()) {
     expectTypeOf(filtered.error).toEqualTypeOf<CustomError | TypeError>()
   }
@@ -94,7 +100,7 @@ function assertGeneratorContracts() {
   const unfiltered = catchGenerator(source())
   const unfilteredStep = unfiltered.next()
   if (!unfilteredStep.done && unfilteredStep.value.isErr()) {
-    expectTypeOf(unfilteredStep.value.error).toEqualTypeOf<unknown>()
+    expectTypeOf(unfilteredStep.value.error).toEqualTypeOf<Error>()
   }
 }
 
@@ -122,3 +128,4 @@ void assertAsyncContracts
 void assertSyncContracts
 void assertGeneratorContracts
 void assertAsyncGeneratorContracts
+void assertTupleNarrowing

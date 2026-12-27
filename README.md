@@ -8,7 +8,7 @@ A production-ready TypeScript utility for clean error handling. Inspired by Go's
 - Async Support: Native handling for Promises with optional timeouts.
 - Sync Support: Safe execution of synchronous functions.
 - Generator Support: Lazy Result streams for synchronous and asynchronous generators.
-- Non-Error Catching: Safely handles strings, objects, or any value thrown by JavaScript.
+- Non-Error Catching: Safely handles strings, objects, or any value thrown by JavaScript, normalized to `Error`.
 - Zero Dependencies: Lightweight footprint for any environment.
 - TypeScript Native: Built for TypeScript 6 with comprehensive type safety.
 

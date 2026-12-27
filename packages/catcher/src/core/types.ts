@@ -6,12 +6,12 @@ export type ErrorConstructors = readonly ErrorConstructor[]
 
 /**
  * Infers the errors captured by a constructor list.
- * Empty or dynamically sized lists remain unknown because they may catch any thrown value.
+ * Empty or dynamically sized lists fall back to `Error` because they may catch anything.
  */
 export type CaughtError<C extends ErrorConstructors> = C extends readonly []
-  ? unknown
+  ? Error
   : number extends C['length']
-    ? unknown
+    ? Error
     : InstanceType<C[number]>
 
 /**
@@ -129,9 +129,9 @@ export type ResultFailure<T, E> = {
  * Discriminated union representing either success (ok) or failure (err).
  * Narrowed by checking the `error` property or using `isOk()` / `isErr()` methods.
  */
-export type Result<T, E = unknown> = ResultSuccess<T, E> | ResultFailure<T, E>
+export type Result<T, E = Error> = ResultSuccess<T, E> | ResultFailure<T, E>
 
 /**
  * Utility type for Results wrapped in a Promise.
  */
-export type AsyncResult<T, E = unknown> = Promise<Result<T, E>>
+export type AsyncResult<T, E = Error> = Promise<Result<T, E>>

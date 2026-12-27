@@ -44,7 +44,7 @@ describe('catchError (Async)', () => {
 
   it('should handle non-Error rejects', async () => {
     const [error] = await catchError(Promise.reject('string error'))
-    expect(error).toBe('string error')
+    expect(error?.cause).toBe('string error')
   })
 })
 

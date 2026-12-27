@@ -121,8 +121,8 @@ Wrapping Promises adds negligible overhead. It is safe to use in high-throughput
     },
     {
       prop: 'returns',
-      type: 'Promise<Result<T, unknown>> | Promise<Result<T, CaughtError<C>>>',
-      description: 'Without filters: Promise<Result<T, unknown>>. With constructor filters: Promise<Result<T, CaughtError<C>>>.',
+      type: 'Promise<Result<T, Error>> | Promise<Result<T, CaughtError<C>>>',
+      description: 'Without filters: Promise<Result<T, Error>>. With constructor filters: Promise<Result<T, CaughtError<C>>>.',
     },
   ]}
 />

@@ -30,6 +30,8 @@ import {
   fromPromise,
   ok,
   err,
+  TimeoutError,
+  UnknownError,
   Result,
   AsyncResult,
 } from "@catcherjs/core";
@@ -75,6 +77,8 @@ const result = await catchErrorWithTimeout(() => longOperation(), 5000);
 const result = catchErrorSync(() => JSON.parse(rawJson));
 const result2 = catchErrorSync(() => riskyOp(), [TypeError]);
 ```
+
+`error` is always an `Error`. Thrown values that are not one (strings, plain objects, `null`) are wrapped in `UnknownError`, with the original value in `error.cause`.
 
 ---
 

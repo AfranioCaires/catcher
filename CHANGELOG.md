@@ -6,7 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Breaking
 
-- **Thrown Value Types**: Unfiltered catcher APIs now expose errors as `unknown`, matching JavaScript's ability to throw primitives, objects, `null`, or `undefined`.
+- **Normalized Errors**: Caught values that are not an `Error` (strings, plain objects, `null`, `undefined`) are now wrapped in an exported `UnknownError`, with the original value in `cause`. Code that compared `error` with the thrown value must use `error.cause`.
+- **Error Filters**: `errorsToCatch: [Error]` now also catches those values, and `[UnknownError]` selects only them. Unselected values are still re-thrown unchanged.
 - **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
 
 ### Added

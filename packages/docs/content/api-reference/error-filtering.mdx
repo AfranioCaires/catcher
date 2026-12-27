@@ -58,6 +58,22 @@ console.log(result.error.name);
 }`}
 />
 
+## Values That Are Not Errors
+
+JavaScript can throw any value. Before filters are applied, Catcher wraps values that are not an `Error` in an `UnknownError`, with the original value in `cause`. `[Error]` therefore catches everything, and `[UnknownError]` selects only those values. When a value is not selected, the original is re-thrown unchanged.
+
+<CodeBlock
+  filename="unknown-error.ts"
+  language="typescript"
+  code={`import { catchErrorSync, UnknownError } from '@catcherjs/core';
+
+const [error] = catchErrorSync(() => { throw 'legacy failure' });
+
+if (error instanceof UnknownError) {
+console.log(error.message, error.cause);
+}`}
+/>
+
 ## Props
 
 ### catchErrorSync

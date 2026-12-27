@@ -27,7 +27,7 @@ Promise.resolve('Task 3 complete')
         if (result.isOk()) {
             console.log(result.data);
         } else {
-            console.error(result.error instanceof Error ? result.error.message : result.error);
+            console.error(result.error.message);
         }
     });
 
