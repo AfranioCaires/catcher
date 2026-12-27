@@ -9,6 +9,8 @@ import {
   catchErrorSync,
   fromPromise,
   fromThrowable,
+  TimeoutError,
+  catchErrorWithTimeout,
 } from '../src/index'
 
 class CustomError extends Error {
@@ -54,6 +56,56 @@ async function assertAsyncContracts() {
   if (filtered.isErr()) {
     expectTypeOf(filtered.error).toEqualTypeOf<CustomError | TypeError>()
   }
+}
+
+async function assertBatchTimeoutAndHandlerContracts() {
+  const user = Promise.resolve({ name: 'Ana' })
+  type User = { name: string }
+
+  const timed = await catchErrorWithTimeout(user, 10, [CustomError])
+  if (timed.isErr()) expectTypeOf(timed.error).toEqualTypeOf<CustomError | TimeoutError>()
+
+  const [filtered, unfiltered, noTimeout] = await catchErrorAll([
+    { promise: user, timeoutMs: 10, errorsToCatch: [CustomError] },
+    { promise: user, timeoutMs: 10 },
+    { promise: user, errorsToCatch: [CustomError] },
+  ])
+  if (filtered.isErr()) expectTypeOf(filtered.error).toEqualTypeOf<CustomError | TimeoutError>()
+  if (unfiltered.isErr()) expectTypeOf(unfiltered.error).toEqualTypeOf<Error>()
+  if (noTimeout.isErr()) expectTypeOf(noTimeout.error).toEqualTypeOf<CustomError>()
+
+  const [sync, async, tuple, log, maybe] = await catchErrorAll([
+    { promise: user, handler: () => 42 },
+    { promise: user, handler: async () => null },
+    [user, [CustomError], () => 'fallback'],
+    { promise: user, handler: () => {} },
+    { promise: user, handler: (error) => (error.message ? 1 : undefined) },
+  ])
+  if (sync.isOk()) expectTypeOf(sync.data).toEqualTypeOf<User | number>()
+  if (async.isOk()) expectTypeOf(async.data).toEqualTypeOf<User | null>()
+  if (tuple.isOk()) expectTypeOf(tuple.data).toEqualTypeOf<User | string>()
+  if (log.isOk()) expectTypeOf(log.data).toEqualTypeOf<User>()
+  if (maybe.isOk()) expectTypeOf(maybe.data).toEqualTypeOf<User | number>()
+
+  // Handlers can name the class selected by the filter.
+  await catchErrorAll([
+    [user, [CustomError], (error: CustomError) => error.code],
+    { promise: user, errorsToCatch: [CustomError], handler: (error: CustomError) => error.code },
+  ])
+
+  // Settings declared with optional fields may or may not have a timeout and a handler.
+  const settings: { promise: Promise<User>; timeoutMs?: number; handler?: () => number } = {
+    promise: user,
+  }
+  const [optional] = await catchErrorAll([settings])
+  if (optional.isOk()) expectTypeOf(optional.data).toEqualTypeOf<User | number>()
+
+  const [syncBatch, syncTuple] = catchErrorAllSync([
+    { fn: () => 1, handler: () => 'fallback' },
+    [() => 1, [CustomError], (error: CustomError) => error.code],
+  ])
+  if (syncBatch.isOk()) expectTypeOf(syncBatch.data).toEqualTypeOf<number | string>()
+  if (syncTuple.isOk()) expectTypeOf(syncTuple.data).toEqualTypeOf<number | string>()
 }
 
 function assertSyncContracts() {
@@ -129,3 +181,4 @@ void assertSyncContracts
 void assertGeneratorContracts
 void assertAsyncGeneratorContracts
 void assertTupleNarrowing
+void assertBatchTimeoutAndHandlerContracts

@@ -18,6 +18,8 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **Timeout Error Filtering**: `catchErrorWithTimeout` no longer captures operation errors outside `errorsToCatch`; timeout failures remain captured.
+- **Batch Fallback Types**: The value returned by a `handler` is now part of the inferred data type in `catchErrorAll` and `catchErrorAllSync`. Its error parameter can be annotated with the class selected by the filter.
+- **Timeout Error Types**: Filtered inputs with `timeoutMs` now include `TimeoutError` in the error type, and `catchErrorWithTimeout` reports it instead of the generic `Error`.
 - **Batch Input Types**: `catchErrorAll` now accepts functions that return direct values as well as Promises, matching its runtime behavior and documentation.
 
 ## [1.0.5] - 2026-12-26

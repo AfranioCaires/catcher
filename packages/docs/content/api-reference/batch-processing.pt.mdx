@@ -61,6 +61,22 @@ const inputs = [
 }`}
 />
 
+### Fallbacks e Timeouts
+
+Um `handler` pode substituir um erro por um valor alternativo. Esse valor faz parte do tipo inferido dos dados, e uma entrada com `timeoutMs` e `errorsToCatch` inclui `TimeoutError` no tipo do erro. Se o handler retornar `undefined`, o erro original é mantido.
+
+<CodeBlock
+  filename="batch-handler.ts"
+  language="typescript"
+  code={`import { catchErrorAll } from '@catcherjs/core';
+
+const [user] = await catchErrorAll([
+{ promise: fetchUser(1), timeoutMs: 3000, errorsToCatch: [NetworkError], handler: () => null }
+]);
+
+if (user.isOk()) console.log(user.data?.name);`}
+/>
+
 ## Props
 
 ### catchErrorAll
@@ -75,7 +91,7 @@ const inputs = [
     },
     {
       prop: 'returns',
-      type: 'Promise<{ -readonly [K in keyof T]: Result<InferInput<T[K]>, InferInputError<T[K]>> }>',
+      type: 'Promise<{ -readonly [K in keyof T]: Result<InferInput<T[K]> | Awaited<InferFallback<T[K]>>, InferBatchError<T[K]>> }>',
       description: 'Uma tupla mapeada preservando tipos Result por entrada com valor e erro inferidos.',
     },
   ]}

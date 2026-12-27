@@ -38,7 +38,7 @@ async function catchErrorWithTimeout<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   timeoutMs: number,
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C> | Error>>;
+): Promise<Result<T, CaughtError<C> | TimeoutError>>;
 ```
 
 ## catchErrorSync
@@ -84,17 +84,17 @@ type CatchErrorAllInput<T> =
   | (() => T | Promise<T>)
   | readonly [Promise<T> | (() => T | Promise<T>)]
   | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[]]
-  | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: Error) => T | void]
+  | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: Error) => T | void | Promise<T | void>]
   | {
       promise: Promise<T> | (() => T | Promise<T>);
       timeoutMs?: number;
       errorsToCatch?: readonly ErrorClass[];
-      handler?: (error: Error) => T | void;
+      handler?: (error: Error) => T | void | Promise<T | void>;
     };
 
 function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]>(
   inputs: T,
-): Promise<{ -readonly [K in keyof T]: Result<InferInput<T[K]>, InferInputError<T[K]>> }>;
+): Promise<{ -readonly [K in keyof T]: Result<InferInput<T[K]> | Awaited<InferFallback<T[K]>>, InferBatchError<T[K]>> }>;
 ```
 
 ## catchErrorAllSync
@@ -109,7 +109,7 @@ type CatchErrorAllSyncInput<T> =
 
 function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInput<any>[]>(
   inputs: T,
-): { -readonly [K in keyof T]: Result<InferInputSync<T[K]>, InferInputSyncError<T[K]>> };
+): { -readonly [K in keyof T]: Result<InferInputSync<T[K]> | InferFallback<T[K]>, InferBatchError<T[K]>> };
 ```
 
 ## combine
