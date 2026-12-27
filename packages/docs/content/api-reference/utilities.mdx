@@ -13,48 +13,42 @@ Combinators help you manage arrays of `Result` objects.
 
 Combines an array of Results into a single Result. If all succeed, it returns `ok` with an array of the data. If **any** Result is a failure, it immediately returns the **first** error encountered.
 
-<CodeBlock
-  filename="combine.ts"
-  language="typescript"
-  code={`import { combine, ok, err } from '@catcherjs/core';
+```typescript title="combine.ts"
+import { combine, ok, err } from '@catcherjs/core';
 
 const combined = combine([ok(1), ok(2), ok(3)]);
 console.log(combined.unwrap());
 
 const withError = combine([ok(1), err('Failed'), ok(3)]);
-console.log(withError.unwrapErr()); `}
-/>
+console.log(withError.unwrapErr());
+```
 
 ### `combineAll`
 
 Similar to `combine`, but it does not short-circuit. It collects **all** errors.
 
-<CodeBlock
-  filename="batch.ts"
-  language="typescript"
-  code={`import { combineAll, ok, err } from '@catcherjs/core';
+```typescript title="batch.ts"
+import { combineAll, ok, err } from '@catcherjs/core';
 
 const result = combineAll([ok(1), err('Err1'), err('Err2')]);
 
 if (result.isErr()) {
-console.log(result.error);
-}`}
-/>
+  console.log(result.error);
+}
+```
 
 ### `partition`
 
 Splits an array of Results into two separate arrays: one for the successful values and one for the errors. It never fails.
 
-<CodeBlock
-  filename="partition.ts"
-  language="typescript"
-  code={`import { partition, ok, err } from '@catcherjs/core';
+```typescript title="partition.ts"
+import { partition, ok, err } from '@catcherjs/core';
 
 const { ok: data, err: errors } = partition([ok(1), err('Fail'), ok(3)]);
 
 console.log(data);
-console.log(errors); `}
-/>
+console.log(errors);
+```
 
 ## Adapters
 
@@ -64,58 +58,50 @@ Adapters convert other programming patterns into the `Result` format.
 
 Converts a nullable value (`null` or `undefined`) into a Result.
 
-<CodeBlock
-  filename="nullable.ts"
-  language="typescript"
-  code={`import { fromNullable } from '@catcherjs/core';
+```typescript title="nullable.ts"
+import { fromNullable } from '@catcherjs/core';
 
 const user = null;
 const result = fromNullable(user, new Error('User not found'));
 
-console.log(result.isErr()); `}
-/>
+console.log(result.isErr());
+```
 
 ### `fromThrowable`
 
 Wraps a synchronous function into one that returns a `Result` instead of throwing.
 
-<CodeBlock
-  filename="throwable.ts"
-  language="typescript"
-  code={`import { fromThrowable } from '@catcherjs/core';
+```typescript title="throwable.ts"
+import { fromThrowable } from '@catcherjs/core';
 
 const safeParse = fromThrowable(JSON.parse, [SyntaxError]);
 const result = safeParse('{ invalid }');
 
 if (result.isErr()) {
-console.error('Failed to parse:', result.error.message);
-}`}
-/>
+  console.error('Failed to parse:', result.error.message);
+}
+```
 
 ### `fromAsyncThrowable`
 
 Wraps an async function into one that resolves to a `Result` instead of rejecting. Use it instead of `fromThrowable` for functions that return a Promise: `fromThrowable` cannot catch their rejections.
 
-<CodeBlock
-  filename="async-throwable.ts"
-  language="typescript"
-  code={`import { fromAsyncThrowable } from '@catcherjs/core';
+```typescript title="async-throwable.ts"
+import { fromAsyncThrowable } from '@catcherjs/core';
 
 const safeFetchUser = fromAsyncThrowable(fetchUser, [NetworkError]);
-const result = await safeFetchUser(1);`}
-/>
+const result = await safeFetchUser(1);
+```
 
 ### `fromPromise`
 
 An alias for `catchError`. It wraps a Promise and returns an `AsyncResult`.
 
-<CodeBlock
-  filename="promise-alias.ts"
-  language="typescript"
-  code={`import { fromPromise } from '@catcherjs/core';
+```typescript title="promise-alias.ts"
+import { fromPromise } from '@catcherjs/core';
 
-const result = await fromPromise(fetch('https://api.example.com/data'));`}
-/>
+const result = await fromPromise(fetch('https://api.example.com/data'));
+```
 
 ## Props
 

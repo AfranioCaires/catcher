@@ -9,10 +9,8 @@ O Catcher preserva a execução lazy dos generators enquanto transforma cada val
 
 Use `catchGenerator` com uma instância de `Generator` ou uma factory.
 
-<CodeBlock
-  filename="generator.ts"
-  language="typescript"
-  code={`import { catchGenerator } from '@catcherjs/core';
+```typescript title="generator.ts"
+import { catchGenerator } from '@catcherjs/core';
 
 class RowError extends Error {}
 
@@ -28,17 +26,15 @@ for (const result of catchGenerator(readRows, [RowError, TypeError])) {
   }
 
   console.log(result.data.id);
-}`}
-/>
+}
+```
 
 ## Generators Assíncronos
 
 Use `catchAsyncGenerator` com `for await...of` para streams, paginação, filas e outras fontes assíncronas.
 
-<CodeBlock
-  filename="async-generator.ts"
-  language="typescript"
-  code={`import { catchAsyncGenerator } from '@catcherjs/core';
+```typescript title="async-generator.ts"
+import { catchAsyncGenerator } from '@catcherjs/core';
 
 async function* streamPages() {
   yield await fetchPage(1);
@@ -52,8 +48,8 @@ for await (const result of catchAsyncGenerator(streamPages())) {
   }
 
   console.log(result.data);
-}`}
-/>
+}
+```
 
 ## Semântica da Iteração
 
@@ -70,10 +66,8 @@ Quando a iteração vai até o fim, um erro lançado no `finally` da fonte é pr
 
 Para tratá-lo como valor, envolva o loop. Use `catchError` com uma função async para generators assíncronos.
 
-<CodeBlock
-  filename="generator-cleanup.ts"
-  language="typescript"
-  code={`import { catchErrorSync, catchGenerator } from '@catcherjs/core';
+```typescript title="generator-cleanup.ts"
+import { catchErrorSync, catchGenerator } from '@catcherjs/core';
 
 const [cleanupError] = catchErrorSync(() => {
   for (const result of catchGenerator(readRows)) {
@@ -81,8 +75,8 @@ const [cleanupError] = catchErrorSync(() => {
   }
 });
 
-if (cleanupError) console.error('Could not close the source', cleanupError);`}
-/>
+if (cleanupError) console.error('Could not close the source', cleanupError);
+```
 
 ## Props
 

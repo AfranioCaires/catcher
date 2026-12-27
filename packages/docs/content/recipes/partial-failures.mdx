@@ -11,20 +11,17 @@ When processing a batch of items (like sending multiple emails or updating many 
 
 Combine batch processing with partitioning to separate successes from failures into two distinct lists.
 
-<CodeBlock
-    filename="bulk-email.ts"
-    language="typescript"
-    code={`async function processJob(items: string[]) {
-    const results = await catchErrorAll(
-        items.map(id => catchError(sendEmail(id)))
-    );
+```typescript title="bulk-email.ts"
+async function processJob(items: string[]) {
+  const results = await catchErrorAll(
+    items.map((id) => () => sendEmail(id)),
+  );
 
-    const { ok: sent, err: failed } = partition(results);
+  const { ok: sent, err: failed } = partition(results);
 
-    console.log(\`Successfully sent: \${sent.length}\`);
-    console.log(\`Failed: \${failed.length}\`);
+  console.log(`Successfully sent: ${sent.length}`);
+  console.log(`Failed: ${failed.length}`);
 
-    return { sent, failed };
-
-}`}
-/>
+  return { sent, failed };
+}
+```

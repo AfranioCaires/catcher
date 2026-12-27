@@ -11,22 +11,18 @@ Most web frameworks rely on throwing exceptions to signal failures. Often, you o
 
 Use the named catch pattern (tuple destructuring) combined with error filtering to only capture the `NotFoundError`. This keeps your logic focused strictly on expected failure modes.
 
-<CodeBlock
-    filename="server.ts"
-    language="typescript"
-    code={`app.get("/users/:id", async (req, res) => {
-    const [error, user] = await catchError(
-        userService.findById(req.params.id),
-        [NotFoundError]
-    );
+```typescript title="server.ts"
+app.get('/users/:id', async (req, res) => {
+  const [error, user] = await catchError(userService.findById(req.params.id), [
+    NotFoundError,
+  ]);
 
-    if (error) {
-        return res.status(404).json({ error: error.message });
-    }
+  if (error) {
+    return res.status(404).json({ error: error.message });
+  }
 
-    return res.status(200).json(user);
-
-});`}
-/>
+  return res.status(200).json(user);
+});
+```
 
 By providing an array of error classes as the second argument, you ensure that only those specific types are caught. Any other exception will still be thrown normally.

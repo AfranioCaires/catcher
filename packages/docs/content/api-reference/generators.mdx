@@ -9,10 +9,8 @@ Catcher preserves generator laziness while turning each yielded value into a `Re
 
 Use `catchGenerator` with a `Generator` instance or a factory.
 
-<CodeBlock
-  filename="generator.ts"
-  language="typescript"
-  code={`import { catchGenerator } from '@catcherjs/core';
+```typescript title="generator.ts"
+import { catchGenerator } from '@catcherjs/core';
 
 class RowError extends Error {}
 
@@ -28,17 +26,15 @@ for (const result of catchGenerator(readRows, [RowError, TypeError])) {
   }
 
   console.log(result.data.id);
-}`}
-/>
+}
+```
 
 ## Asynchronous Generators
 
 Use `catchAsyncGenerator` with `for await...of` for streams, pagination, queues, and other asynchronous sources.
 
-<CodeBlock
-  filename="async-generator.ts"
-  language="typescript"
-  code={`import { catchAsyncGenerator } from '@catcherjs/core';
+```typescript title="async-generator.ts"
+import { catchAsyncGenerator } from '@catcherjs/core';
 
 async function* streamPages() {
   yield await fetchPage(1);
@@ -52,8 +48,8 @@ for await (const result of catchAsyncGenerator(streamPages())) {
   }
 
   console.log(result.data);
-}`}
-/>
+}
+```
 
 ## Iteration Semantics
 
@@ -70,10 +66,8 @@ When iteration runs to the end, an error thrown in the source's `finally` is yie
 
 To handle it as a value, wrap the loop. Use `catchError` with an async function for async generators.
 
-<CodeBlock
-  filename="generator-cleanup.ts"
-  language="typescript"
-  code={`import { catchErrorSync, catchGenerator } from '@catcherjs/core';
+```typescript title="generator-cleanup.ts"
+import { catchErrorSync, catchGenerator } from '@catcherjs/core';
 
 const [cleanupError] = catchErrorSync(() => {
   for (const result of catchGenerator(readRows)) {
@@ -81,8 +75,8 @@ const [cleanupError] = catchErrorSync(() => {
   }
 });
 
-if (cleanupError) console.error('Could not close the source', cleanupError);`}
-/>
+if (cleanupError) console.error('Could not close the source', cleanupError);
+```
 
 ## Props
 

@@ -9,43 +9,39 @@ For synchronous operations, the library provides `catchErrorSync`. It executes a
 
 A common use case is safely parsing JSON strings.
 
-<CodeBlock
-  filename="parsing.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="parsing.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 const jsonString = '{ invalid: json }';
 const result = catchErrorSync(() => JSON.parse(jsonString), [SyntaxError]);
 
 if (result.isErr()) {
-console.log(result.error.message);
+  console.log(result.error.message);
 } else {
-console.log(result.data);
-}`}
-/>
+  console.log(result.data);
+}
+```
 
 ## Validation Logic
 
 You can also wrap validation functions that might throw exceptions.
 
-<CodeBlock
-  filename="validation.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="validation.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 function validateAge(age: number) {
-if (age < 18) {
-throw new Error('Age must be at least 18');
-}
-return true;
+  if (age < 18) {
+    throw new Error('Age must be at least 18');
+  }
+  return true;
 }
 
 const result = catchErrorSync(() => validateAge(16), [Error]);
 
 if (result.isErr()) {
-console.error(result.error.message);
-}`}
-/>
+  console.error(result.error.message);
+}
+```
 
 ## Exception Types
 

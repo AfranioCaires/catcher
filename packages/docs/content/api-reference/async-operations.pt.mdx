@@ -9,63 +9,55 @@ A função `catchError` foi projetada para lidar com tarefas assíncronas encaps
 
 Você pode encapsular qualquer Promise, como requisições de rede ou consultas a banco de dados.
 
-<CodeBlock
-  filename="async-fetch.ts"
-  language="typescript"
-  code={`import { catchError } from '@catcherjs/core';
+```typescript title="async-fetch.ts"
+import { catchError } from '@catcherjs/core';
 
 async function fetchUser(id: number) {
-const result = await catchError(
-fetch(\`https://api.example.com/users/\${id}\`).then(res => res.json())
-);
+  const result = await catchError(
+    fetch(`https://api.example.com/users/${id}`).then((res) => res.json()),
+  );
 
-    if (result.isErr()) {
-        return null;
-    }
+  if (result.isErr()) {
+    return null;
+  }
 
-    return result.data;
-
+  return result.data;
 }
-`}
-/>
+```
 
 ## Timeouts
 
 A biblioteca também fornece `catchErrorWithTimeout` para lidar com operações que podem travar.
 
-<CodeBlock
-  filename="timeout-usage.ts"
-  language="typescript"
-  code={`import { catchErrorWithTimeout } from '@catcherjs/core';
+```typescript title="timeout-usage.ts"
+import { catchErrorWithTimeout } from '@catcherjs/core';
 
 const result = await catchErrorWithTimeout(
-fetch('https://api.slow-service.com/data'),
-5000
+  fetch('https://api.slow-service.com/data'),
+  5000,
 );
 
 if (result.isErr()) {
-console.error('A operação falhou ou expirou:', result.error.message);
-}`}
-/>
+  console.error('A operação falhou ou expirou:', result.error.message);
+}
+```
 
 ### Cancelando a Operação
 
 Passe uma função para cancelar o trabalho quando o tempo acabar. Ela recebe um `AbortSignal` para repassar ao `fetch` ou a qualquer outra API compatível. O resultado é um `TimeoutError` mesmo que a operação falhe por ter sido abortada. Uma Promise já iniciada não pode ser cancelada: ela continua executando e seu resultado é ignorado.
 
-<CodeBlock
-  filename="timeout-cancel.ts"
-  language="typescript"
-  code={`import { catchErrorWithTimeout, TimeoutError } from '@catcherjs/core';
+```typescript title="timeout-cancel.ts"
+import { catchErrorWithTimeout, TimeoutError } from '@catcherjs/core';
 
 const result = await catchErrorWithTimeout(
   (signal) => fetch('https://api.slow-service.com/data', { signal }),
-  5000
+  5000,
 );
 
 if (result.isErr() && result.error instanceof TimeoutError) {
   console.error('The request was cancelled');
-}`}
-/>
+}
+```
 
 ## Manipulando Concorrência
 
@@ -75,46 +67,45 @@ Ao lidar com várias promises simultaneamente, você pode encapsular `Promise.al
 
 Se qualquer promise no array falhar, todo o `Promise.all` falha. O `catchError` irá capturar essa falha única.
 
-<CodeBlock
-  filename="promise-all.ts"
-  language="typescript"
-  code={`import { catchError } from '@catcherjs/core';
+```typescript title="promise-all.ts"
+import { catchError } from '@catcherjs/core';
 
-const result = await catchError(Promise.all([
-fetch('https://api.example.com/posts/1').then(res => res.json()),
-fetch('https://api.example.com/posts/2').then(res => res.json())
-]));
+const result = await catchError(
+  Promise.all([
+    fetch('https://api.example.com/posts/1').then((res) => res.json()),
+    fetch('https://api.example.com/posts/2').then((res) => res.json()),
+  ]),
+);
 
 if (result.isErr()) {
-throw new Error('Uma ou mais requisições falharam');
+  throw new Error('Uma ou mais requisições falharam');
 }
 
-console.log(result.data.length);`}
-/>
+console.log(result.data.length);
+```
 
 ### Promise.allSettled
 
 O `Promise.allSettled` nunca é rejeitado. Ele é resolvido com um array de status.
 
-<CodeBlock
-  filename="promise-all-settled.ts"
-  language="typescript"
-  code={`import { catchError } from '@catcherjs/core';
+```typescript title="promise-all-settled.ts"
+import { catchError } from '@catcherjs/core';
 
-const result = await catchError(Promise.allSettled([
-fetch('https://api.example.com/posts/1').then(res => res.json()),
-fetch('https://invalid-url.example').then(res => res.json())
-]));
+const result = await catchError(
+  Promise.allSettled([
+    fetch('https://api.example.com/posts/1').then((res) => res.json()),
+    fetch('https://invalid-url.example').then((res) => res.json()),
+  ]),
+);
 
 if (result.isOk()) {
-const successes = result.data.filter(r => r.status === 'fulfilled');
-const failures = result.data.filter(r => r.status === 'rejected');
+  const successes = result.data.filter((r) => r.status === 'fulfilled');
+  const failures = result.data.filter((r) => r.status === 'rejected');
 
-    console.log(successes.length);
-    console.log(failures.length);
-
-}`}
-/>
+  console.log(successes.length);
+  console.log(failures.length);
+}
+```
 
 ## Nota de Performance
 

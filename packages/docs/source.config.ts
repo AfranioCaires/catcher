@@ -7,9 +7,11 @@ import { z } from 'zod'
 import { transformers } from '@/lib/shiki-transformers'
 
 import rehypeCodeStyleFilter from './lib/rehype-code-style-filter'
+import remarkTitledCode from './lib/remark-titled-code'
 
 export default defineConfig({
   mdxOptions: {
+    remarkPlugins: [remarkTitledCode],
     rehypePlugins: [
       rehypeToc,
       [
