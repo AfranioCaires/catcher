@@ -1,46 +1,90 @@
-name: Publish to npm
+# The npm Trusted Publisher is bound to this file name. Renaming it breaks publishing.
+name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main, '*.x']
   workflow_dispatch:
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
+  plan:
+    name: Plan
+    if: github.ref == 'refs/heads/main' || endsWith(github.ref, '.x')
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+      dist_tag: ${{ steps.plan.outputs.dist_tag }}
+      latest: ${{ steps.plan.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: plan
+        run: node scripts/release.mjs plan
+
   publish:
+    name: Publish to npm
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      
       - uses: pnpm/action-setup@v4
         with:
           version: 11
-          
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: 'pnpm'
-
       - run: pnpm install --frozen-lockfile
-      
-      - name: Check tag matches package version
-        if: github.ref_type == 'tag'
-        run: |
-          version="$(node -p "require('./packages/catcher/package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
-            exit 1
-          fi
-
       - name: Test Core
         run: pnpm --filter @catcherjs/core test
-
       - name: Build Core
         run: pnpm --filter @catcherjs/core build
-
-      - name: Publish to npm
-        run: npm publish --access public --provenance
+      - name: Test packed package
+        run: node scripts/smoke-test.mjs
+      - name: Publish
+        run: npm publish --access public --provenance --tag "$DIST_TAG"
         working-directory: packages/catcher
+        env:
+          DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
+
+  # Separate job: if npm is slow, "Re-run failed jobs" resumes here without publishing again.
+  release:
+    name: Verify and create GitHub Release
+    needs: [plan, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Wait for npm
+        run: node scripts/release.mjs wait "$VERSION"
+      - name: Test published package
+        run: node scripts/smoke-test.mjs "$VERSION"
+      - name: Create tag and GitHub Release
+        run: |
+          node scripts/release.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" --latest="$LATEST" --prerelease="$PRERELEASE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ needs.plan.outputs.latest }}
+          PRERELEASE: ${{ needs.plan.outputs.dist_tag == 'next' }}

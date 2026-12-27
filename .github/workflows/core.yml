@@ -2,16 +2,24 @@ name: Core Library CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, '*.x']
     paths:
       - 'packages/catcher/**'
+      - 'scripts/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/core.yml'
+      - '.github/workflows/publish.yml'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'tsconfig.json'
   pull_request:
-    branches: [main]
+    branches: [main, '*.x']
     paths:
       - 'packages/catcher/**'
+      - 'scripts/**'
+      - 'CHANGELOG.md'
+      - '.github/workflows/core.yml'
+      - '.github/workflows/publish.yml'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'tsconfig.json'
@@ -30,7 +38,13 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      - name: Test release scripts
+        run: pnpm test:release
+      - name: Check release metadata
+        run: pnpm release:check
       - name: Build Core
         run: pnpm --filter @catcherjs/core build
       - name: Test Core
         run: pnpm --filter @catcherjs/core test
+      - name: Test packed package
+        run: node scripts/smoke-test.mjs

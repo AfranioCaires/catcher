@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Breaking
+
+- **Thrown Value Types**: Unfiltered catcher APIs now expose errors as `unknown`, matching JavaScript's ability to throw primitives, objects, `null`, or `undefined`.
+- **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
+
 ### Added
 
 - **Generator Support**: Added lazy `catchGenerator` and `catchAsyncGenerator` APIs that wrap yielded values in `Result`, preserve final return values, forward `next()` input, and close their sources when iteration stops early.
@@ -12,9 +17,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - **Timeout Error Filtering**: `catchErrorWithTimeout` no longer captures operation errors outside `errorsToCatch`; timeout failures remain captured.
-- **Thrown Value Types**: Unfiltered catcher APIs now expose errors as `unknown`, matching JavaScript's ability to throw primitives, objects, `null`, or `undefined`.
 - **Batch Input Types**: `catchErrorAll` now accepts functions that return direct values as well as Promises, matching its runtime behavior and documentation.
-- **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
 
 ## [1.0.5] - 2026-12-26
 
