@@ -1,74 +1,190 @@
-# Catcher
+<p align="center">
+  <a href="https://catcher-docs.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.svg">
+      <img src="assets/readme/banner-light.svg" width="100%" alt="Catcher: errors as values for TypeScript, without try/catch">
+    </picture>
+  </a>
+</p>
 
-A production-ready TypeScript utility for clean error handling. Inspired by Go's error handling and Rust's Result pattern, Catcher provides a type-safe way to handle both synchronous and asynchronous operations without the verbosity of traditional try/catch blocks.
+<p align="center">
+  <a href="https://catcher-docs.vercel.app">Documentation</a> ·
+  <a href="https://www.npmjs.com/package/@catcherjs/core">npm</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-## Core Features
+Catcher is a TypeScript library that returns errors instead of throwing them. Every operation gives you a `Result`,
+which you can destructure as in Go or chain as in Rust.
 
-- Dual API: Support for both destructuring (tuple-style) and a fluent Object API.
-- Async Support: Native handling for Promises with optional timeouts.
-- Sync Support: Safe execution of synchronous functions.
-- Generator Support: Lazy Result streams for synchronous and asynchronous generators.
-- Non-Error Catching: Safely handles strings, objects, or any value thrown by JavaScript, normalized to `Error`.
-- Zero Dependencies: Lightweight footprint for any environment.
-- TypeScript Native: Built for TypeScript 6 with comprehensive type safety.
+- [Highlights](#highlights)
+- [Install](#install)
+- [Usage](#usage)
+- [API](#api)
+- [Use it with a coding agent](#use-it-with-a-coding-agent)
+- [Build it yourself](#build-it-yourself)
+- [How the code is organized](#how-the-code-is-organized)
+- [License](#license)
 
-## Project Structure
+## Highlights
 
-This repository is organized as a monorepo using pnpm workspaces:
+| | |
+|---|---|
+| **Two styles** | `const [error, data] = ...` or `result.map(...).getOrElse(...)`, on the same value |
+| **Typed errors** | Choose which error classes to catch; the others are thrown again |
+| **Always an `Error`** | A thrown string, object or `null` arrives as an `UnknownError`, with the original value in `cause` |
+| **Timeouts that cancel** | An `AbortSignal` stops the operation when the time runs out |
+| **Batches** | Run many operations and get one typed `Result` for each |
+| **Generators** | Read sync and async streams one `Result` at a time |
+| **Small** | No dependencies, about 2 kB compressed |
 
-- `packages/catcher`: The core library (@catcherjs/core).
-- `packages/docs`: The official documentation and examples.
+## Install
 
-## Getting Started
-
-### Installation
-
-```bash
-pnpm add @catcherjs/core
+```sh
+npm install @catcherjs/core
 ```
 
-### Basic Usage
+It also works with `pnpm add`, `yarn add` and `bun add`.
 
-```typescript
-import { catchError } from '@catcherjs/core';
+## Usage
 
-const [error, data] = await catchError(fetchUser(id));
+**Destructure it.** The error comes first, so it is hard to forget:
+
+```ts
+import { catchError } from '@catcherjs/core'
+
+const [error, user] = await catchError(fetchUser(id))
 
 if (error) {
-  console.error('Failed to fetch user', error);
-  return;
+  console.error('Could not load the user', error.message)
+  return
 }
 
-console.log('User data:', data);
+console.log(user.name)
 ```
 
-## Development
+**Or chain it.** Each step runs only if the previous one succeeded:
 
-1. Install dependencies:
-   ```bash
-   pnpm install
-   ```
+```ts
+import { catchErrorSync } from '@catcherjs/core'
 
-2. Build all packages:
-   ```bash
-   pnpm build
-   ```
+const port = catchErrorSync(() => JSON.parse(rawConfig))
+  .map((config) => config.port)
+  .getOrElse(3000)
+```
 
-3. Run tests, type contracts, and enforced 100% core coverage:
-   ```bash
-   pnpm test
-   ```
+**Catch only what you expect.** Anything else is still thrown:
 
-4. Lint and Format (using Oxc):
-   ```bash
-   pnpm lint
-   pnpm format
-   ```
+```ts
+const result = await catchError(fetchUser(id), [NotFoundError, NetworkError])
 
-## Documentation
+if (result.isErr()) {
+  result.error // NotFoundError | NetworkError
+}
+```
 
-For full documentation, visit the `packages/docs` directory or check the package-specific README in `packages/catcher/README.md`.
+**Set a time limit.** The request is cancelled, not just ignored:
+
+```ts
+import { catchErrorWithTimeout, TimeoutError } from '@catcherjs/core'
+
+const [error, response] = await catchErrorWithTimeout((signal) => fetch(url, { signal }), 5000)
+
+if (error instanceof TimeoutError) {
+  console.error('The server took too long')
+}
+```
+
+**Run many at once.** One failure does not stop the others:
+
+```ts
+import { catchErrorAll, partition } from '@catcherjs/core'
+
+const results = await catchErrorAll(emails.map((email) => () => send(email)))
+const { ok: sent, err: failed } = partition(results)
+```
+
+## API
+
+| Function | What it does |
+|---|---|
+| `catchError` | Runs a Promise or a function and returns a `Result` |
+| `catchErrorSync` | The same, for synchronous code |
+| `catchErrorWithTimeout` | Adds a time limit and an `AbortSignal` |
+| `catchErrorAll`, `catchErrorAllSync` | Run many operations, one `Result` for each |
+| `catchGenerator`, `catchAsyncGenerator` | Turn each value of a generator into a `Result` |
+| `combine`, `combineAll` | Join many Results into one, with the first error or all of them |
+| `partition` | Separates successes from failures |
+| `fromNullable`, `fromThrowable`, `fromAsyncThrowable`, `fromPromise` | Adapt existing values and functions |
+| `ok`, `err` | Create a `Result` |
+
+<details>
+<summary>Methods of a Result</summary>
+
+| Method | What it does |
+|---|---|
+| `isOk()`, `isErr()` | Check the state and narrow the type |
+| `match({ ok, err })` | Handles both states and returns a value |
+| `unwrap()` | Returns the data or throws the error |
+| `unwrapErr()` | Returns the error or throws |
+| `getOrElse(value)` | Returns the data or a fallback |
+| `getOrElseWith(fn)` | Returns the data or a fallback computed from the error |
+| `map(fn)`, `mapErr(fn)` | Transform the data or the error |
+| `andThen(fn)`, `flatMap(fn)` | Continue with another operation that returns a `Result` |
+| `orElse(fn)` | Recovers from an error |
+| `tap(fn)`, `tapErr(fn)` | Run a side effect, such as logging |
+| `toPromise()` | Converts back to a Promise |
+
+</details>
+
+The [documentation](https://catcher-docs.vercel.app) explains each one, in English and Portuguese.
+
+Coming from 1.x? The [changelog](CHANGELOG.md) lists what changed in 2.0 and what to do about it.
+
+## Use it with a coding agent
+
+This repository has a skill that teaches coding agents how to use Catcher:
+
+```sh
+npx skills add https://github.com/AfranioCaires/catcher --skill catcher
+```
+
+## Build it yourself
+
+You need [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/installation).
+
+```sh
+git clone https://github.com/AfranioCaires/catcher
+cd catcher
+pnpm install
+pnpm build
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm test` | Runs the tests and the type checks; coverage must stay at 100% |
+| `pnpm lint` | Checks the code with oxlint |
+| `pnpm format` | Formats the code with oxfmt |
+| `pnpm --filter @catcher/docs dev` | Opens the website locally |
+
+## How the code is organized
+
+```
+packages/catcher/    the library
+  src/
+    core/            Result, the catchers and the error filters
+    batch/           catchErrorAll and catchErrorAllSync
+    generators/      sync and async generators
+    utils/           combinators and adapters
+  tests/             behavior and type contracts
+packages/docs/       the website, in Next.js
+  content/           the pages, in English and Portuguese
+skills/catcher/      the skill for coding agents
+scripts/             release checks and the test of the packed package
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to propose a change and how releases work.
 
 ## License
 
-MIT
+[MIT](LICENSE.md).

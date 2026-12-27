@@ -1,21 +1,21 @@
-# @catcherjs/core
+<p align="center">
+  <a href="https://catcher-docs.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AfranioCaires/catcher/main/assets/readme/banner-dark.svg">
+      <img src="https://raw.githubusercontent.com/AfranioCaires/catcher/main/assets/readme/banner-light.svg" width="100%" alt="Catcher: errors as values for TypeScript, without try/catch">
+    </picture>
+  </a>
+</p>
 
-A production-ready TypeScript utility for clean error handling. Inspired by Go's explicit error handling and Rust's Result pattern, Catcher helps you write safer, more readable code by treating errors as values.
+<p align="center">
+  <a href="https://catcher-docs.vercel.app">Documentation</a> ·
+  <a href="https://github.com/AfranioCaires/catcher">GitHub</a> ·
+  <a href="https://github.com/AfranioCaires/catcher/blob/main/CHANGELOG.md">Changelog</a>
+</p>
 
-## Features
+Catcher is a TypeScript library that returns errors instead of throwing them. Every operation gives you a `Result`, which you can destructure as in Go or chain as in Rust. It has no dependencies.
 
-- Dual API: Use destructuring (tuple/Go-style) or a fluent Object API.
-- Sync and Async: Native support for catchError and catchErrorSync.
-- Lazy Generators: Result-aware wrappers for Generator and AsyncGenerator streams.
-- Non-Error support: Safely catches strings, objects, or any thrown value.
-- Zero Dependencies: Lightweight and fast.
-- TypeScript First: Built with TypeScript 6 for excellent type safety and IDE support.
-
-## Installation
-
-```bash
-pnpm add @catcherjs/core
-# or
+```sh
 npm install @catcherjs/core
 ```
 
@@ -164,10 +164,6 @@ The Result object provides a rich set of methods for chaining and transforming d
 - tap(fn) / tapErr(fn): Triggers side-effects (e.g., logging).
 - toPromise(): Converts the Result back to a Promise.
 
-## Contributing
-
-Please see our Contributing Guide for details on how to get started.
-
 ## License
 
-MIT
+[MIT](https://github.com/AfranioCaires/catcher/blob/main/LICENSE.md).
