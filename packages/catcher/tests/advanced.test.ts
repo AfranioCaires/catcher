@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { catchError, catchErrorWithTimeout } from '../src/index'
+import { catchError, catchErrorWithTimeout, UnknownError } from '../src/index'
 
 describe('Advanced Patterns', () => {
   it('handles throwing primitives', async () => {
@@ -9,7 +9,8 @@ describe('Advanced Patterns', () => {
       const [error] = await catchError(async () => {
         throw val
       })
-      expect(error).toBe(val)
+      expect(error).toBeInstanceOf(UnknownError)
+      expect(error?.cause).toBe(val)
     }
   })
 
@@ -24,7 +25,7 @@ describe('Advanced Patterns', () => {
     expect(successRes.data).toBe(value)
 
     expect(failureRes.isErr()).toBe(true)
-    expect(failureRes.error).toBe(value)
+    expect(failureRes.error?.cause).toBe(value)
   })
 
   it('handles circular references', async () => {
@@ -34,8 +35,8 @@ describe('Advanced Patterns', () => {
     const [error] = await catchError(async () => {
       throw circular
     })
-    expect(error).toBe(circular)
-    expect((error as unknown as typeof circular).self).toBe(circular)
+    expect(error?.cause).toBe(circular)
+    expect(error?.message).toBe('circular')
   })
 
   it('handles late rejections after timeout', async () => {

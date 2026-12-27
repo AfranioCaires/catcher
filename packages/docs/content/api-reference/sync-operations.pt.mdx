@@ -49,7 +49,7 @@ console.error(result.error.message);
 
 ## Tipos de Exceção
 
-Esteja ciente de que o JavaScript permite lançar qualquer valor, não apenas instâncias de Error. A função `catchErrorSync` capturará com segurança strings, números ou objetos que forem lançados.
+Esteja ciente de que o JavaScript permite lançar qualquer valor, não apenas instâncias de Error. Strings, números ou objetos lançados são envolvidos em um `UnknownError`, com o valor original em `cause`.
 
 ## Props
 
@@ -71,8 +71,8 @@ Esteja ciente de que o JavaScript permite lançar qualquer valor, não apenas in
     },
     {
       prop: 'returns',
-      type: 'Result<T, unknown> | Result<T, CaughtError<C>>',
-      description: 'Sem filtros: Result<T, unknown>. Com filtros de construtores: Result<T, CaughtError<C>>.',
+      type: 'Result<T, Error> | Result<T, CaughtError<C>>',
+      description: 'Sem filtros: Result<T, Error>. Com filtros de construtores: Result<T, CaughtError<C>>.',
     },
   ]}
 />

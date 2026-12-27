@@ -34,7 +34,7 @@ describe('Helper Utilities', () => {
 
     const resErr = await fromPromise(Promise.reject('fail'))
     expect(resErr.isErr()).toBe(true)
-    expect(resErr.error).toBe('fail')
+    expect(resErr.error?.cause).toBe('fail')
   })
 
   it('combine() should merge successful results or return first error', () => {

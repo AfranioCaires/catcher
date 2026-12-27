@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { catchError } from '../src/index'
+import { catchError, UnknownError } from '../src/index'
 
 class CustomError extends Error {
   response?: { status: number }
@@ -48,14 +48,14 @@ describe('Type Narrowing & Edge Cases', () => {
     const [error, data] = await catchError(async () => {
       throw undefined
     })
-    expect(error).toBeUndefined()
+    expect(error).toBeInstanceOf(UnknownError)
     expect(data).toBeUndefined()
 
     const res = await catchError(async () => {
       throw undefined
     })
     expect(res.isErr()).toBe(true)
-    expect(res.unwrapErr()).toBeUndefined()
+    expect(res.unwrapErr().cause).toBeUndefined()
   })
 
   it('handles generic errors correctly', async () => {

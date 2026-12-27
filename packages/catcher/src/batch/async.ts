@@ -10,16 +10,12 @@ export type CatchErrorAllInput<T> =
   | (() => T | Promise<T>)
   | readonly [AsyncOperation<T>]
   | readonly [AsyncOperation<T>, ErrorConstructors]
-  | readonly [
-      AsyncOperation<T>,
-      ErrorConstructors,
-      (error: unknown) => T | void | Promise<T | void>,
-    ]
+  | readonly [AsyncOperation<T>, ErrorConstructors, (error: Error) => T | void | Promise<T | void>]
   | {
       promise: AsyncOperation<T>
       timeoutMs?: number
       errorsToCatch?: ErrorConstructors
-      handler?: (error: unknown) => T | void | Promise<T | void>
+      handler?: (error: Error) => T | void | Promise<T | void>
     }
 
 type InferOperation<T> =
@@ -39,7 +35,7 @@ type InferInputError<T> = T extends readonly [
   ? CaughtError<C>
   : T extends { errorsToCatch: infer C extends ErrorConstructors }
     ? CaughtError<C>
-    : unknown
+    : Error
 
 /** Detects any awaitable, including lazy ORM queries that are not native Promises. */
 function isThenable(value: unknown): value is PromiseLike<unknown> {
@@ -74,7 +70,7 @@ export function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]
       let promiseOrFn: Promise<any> | (() => any | Promise<any>)
       let timeoutMs: number | undefined
       let errorsToCatch: ErrorConstructors | undefined
-      let handler: ((error: unknown) => any | void) | undefined
+      let handler: ((error: Error) => any | void) | undefined
 
       if (typeof input === 'function' || isThenable(input)) {
         promiseOrFn = input as any

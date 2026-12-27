@@ -7,11 +7,11 @@ export type CatchErrorAllSyncInput<T> =
   | (() => T)
   | readonly [() => T]
   | readonly [() => T, ErrorConstructors]
-  | readonly [() => T, ErrorConstructors, (error: unknown) => T | void]
+  | readonly [() => T, ErrorConstructors, (error: Error) => T | void]
   | {
       fn: () => T
       errorsToCatch?: ErrorConstructors
-      handler?: (error: unknown) => T | void
+      handler?: (error: Error) => T | void
     }
 
 type InferInputSync<T> = T extends () => infer R
@@ -32,7 +32,7 @@ type InferInputSyncError<T> = T extends readonly [
   ? CaughtError<C>
   : T extends { errorsToCatch: infer C extends ErrorConstructors }
     ? CaughtError<C>
-    : unknown
+    : Error
 
 /**
  * Runs multiple synchronous operations and returns their Results.
@@ -64,7 +64,7 @@ export function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInpu
   return inputs.map((input) => {
     let fn: () => any
     let errorsToCatch: ErrorConstructors | undefined
-    let handler: ((error: unknown) => any | void) | undefined
+    let handler: ((error: Error) => any | void) | undefined
 
     if (typeof input === 'function') {
       fn = input

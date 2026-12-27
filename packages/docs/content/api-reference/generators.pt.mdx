@@ -62,7 +62,7 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 - Um `return` normal do generator é preservado como `ok(value)` para consumidores manuais.
 - Uma falha capturada é produzida uma vez como `err`; erros filtrados que não correspondem são relançados.
 - Interromper a iteração fecha a fonte para executar seus blocos `finally`.
-- Sem filtros, o tipo do erro é `unknown`. Arrays de construtores inferem a união selecionada.
+- Sem filtros, o tipo do erro é `Error`. Arrays de construtores inferem a união selecionada.
 
 ## Props
 

@@ -1,4 +1,4 @@
-import { shouldCatchError } from './error-filter'
+import { captureError } from './error-filter'
 import { err, ok } from './factories'
 import { CaughtError, ErrorConstructors, Result } from './types'
 
@@ -7,12 +7,12 @@ import { CaughtError, ErrorConstructors, Result } from './types'
  * @param promiseOrFn The Promise or function to execute.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export async function catchError<T>(promise: Promise<T>): Promise<Result<T, unknown>>
+export async function catchError<T>(promise: Promise<T>): Promise<Result<T, Error>>
 export async function catchError<T, const C extends ErrorConstructors>(
   promise: Promise<T>,
   errorsToCatch: C,
 ): Promise<Result<T, CaughtError<C>>>
-export async function catchError<T>(fn: () => T | Promise<T>): Promise<Result<T, unknown>>
+export async function catchError<T>(fn: () => T | Promise<T>): Promise<Result<T, Error>>
 export async function catchError<T, const C extends ErrorConstructors>(
   fn: () => T | Promise<T>,
   errorsToCatch: C,
@@ -20,7 +20,7 @@ export async function catchError<T, const C extends ErrorConstructors>(
 export async function catchError<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   errorsToCatch?: ErrorConstructors,
-): Promise<Result<T, unknown>>
+): Promise<Result<T, Error>>
 /**
  * Executes a promise or a function and wraps the outcome in a `Result`, optionally catching only specified error classes.
  *
@@ -36,8 +36,7 @@ export async function catchError<T>(
     const data = await (typeof promiseOrFn === 'function' ? promiseOrFn() : promiseOrFn)
     return ok(data)
   } catch (error: unknown) {
-    if (shouldCatchError(error, errorsToCatch)) return err(error)
-    throw error
+    return err(captureError(error, errorsToCatch))
   }
 }
 
@@ -60,7 +59,7 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1
 export async function catchErrorWithTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
-): Promise<Result<T, unknown>>
+): Promise<Result<T, Error>>
 export async function catchErrorWithTimeout<T, const C extends ErrorConstructors>(
   promise: Promise<T>,
   timeoutMs: number,
@@ -69,7 +68,7 @@ export async function catchErrorWithTimeout<T, const C extends ErrorConstructors
 export async function catchErrorWithTimeout<T>(
   fn: () => T | Promise<T>,
   timeoutMs: number,
-): Promise<Result<T, unknown>>
+): Promise<Result<T, Error>>
 export async function catchErrorWithTimeout<T, const C extends ErrorConstructors>(
   fn: () => T | Promise<T>,
   timeoutMs: number,
@@ -79,7 +78,7 @@ export async function catchErrorWithTimeout<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   timeoutMs: number,
   errorsToCatch?: ErrorConstructors,
-): Promise<Result<T, unknown>>
+): Promise<Result<T, Error>>
 export async function catchErrorWithTimeout<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   timeoutMs: number,
@@ -103,10 +102,7 @@ export async function catchErrorWithTimeout<T>(
     try {
       return ok(await Promise.race([promise, timeoutPromise]))
     } catch (error: unknown) {
-      if (error instanceof TimeoutError || shouldCatchError(error, errorsToCatch)) {
-        return err(error)
-      }
-      throw error
+      return err(error instanceof TimeoutError ? error : captureError(error, errorsToCatch))
     }
   } finally {
     clearTimeout(timeoutId)
@@ -118,21 +114,17 @@ export async function catchErrorWithTimeout<T>(
  * @param fn The function to execute.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export function catchErrorSync<T>(fn: () => T): Result<T, unknown>
+export function catchErrorSync<T>(fn: () => T): Result<T, Error>
 export function catchErrorSync<T, const C extends ErrorConstructors>(
   fn: () => T,
   errorsToCatch: C,
 ): Result<T, CaughtError<C>>
-export function catchErrorSync<T>(
-  fn: () => T,
-  errorsToCatch?: ErrorConstructors,
-): Result<T, unknown>
+export function catchErrorSync<T>(fn: () => T, errorsToCatch?: ErrorConstructors): Result<T, Error>
 export function catchErrorSync<T>(fn: () => T, errorsToCatch?: ErrorConstructors): Result<T, any> {
   try {
     const data = fn()
     return ok(data)
   } catch (error: unknown) {
-    if (shouldCatchError(error, errorsToCatch)) return err(error)
-    throw error
+    return err(captureError(error, errorsToCatch))
   }
 }

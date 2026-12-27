@@ -317,8 +317,8 @@ if (errors.length > 0) return err(errors);
 
 \`\`\`ts
 type CaughtError<C extends readonly ErrorClass[]> =
-  C extends readonly [] ? unknown :
-  number extends C['length'] ? unknown :
+  C extends readonly [] ? Error :
+  number extends C['length'] ? Error :
   InstanceType<C[number]>
 \`\`\`
 
@@ -327,7 +327,7 @@ type CaughtError<C extends readonly ErrorClass[]> =
 \`\`\`ts
 async function catchError<T>(
 promiseOrFn: Promise<T> | (() => T | Promise<T>),
-): Promise<Result<T, unknown>>
+): Promise<Result<T, Error>>
 
 async function catchError<T, const C extends readonly ErrorClass[]>(
 promiseOrFn: Promise<T> | (() => T | Promise<T>),
@@ -350,7 +350,7 @@ errorsToCatch?: E[]
 \`\`\`ts
 function catchErrorSync<T>(
 fn: () => T,
-): Result<T, unknown>
+): Result<T, Error>
 \`\`\`
 
 ## catchGenerator / catchAsyncGenerator
@@ -358,7 +358,7 @@ fn: () => T,
 \`\`\`ts
 function catchGenerator<Y, R, N>(
 source: Generator<Y, R, N> | (() => Generator<Y, R, N>)
-): Generator<Result<Y, unknown>, Result<R, unknown> | undefined, N>
+): Generator<Result<Y, Error>, Result<R, Error> | undefined, N>
 
 function catchGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
 source: Generator<Y, R, N> | (() => Generator<Y, R, N>),
@@ -367,7 +367,7 @@ errorsToCatch: C
 
 function catchAsyncGenerator<Y, R, N>(
 source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>)
-): AsyncGenerator<Result<Y, unknown>, Result<R, unknown> | undefined, N>
+): AsyncGenerator<Result<Y, Error>, Result<R, Error> | undefined, N>
 
 function catchAsyncGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
 source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>),
@@ -383,8 +383,8 @@ type CatchErrorAllInput<T> =
 | (() => T | Promise<T>)
 | readonly [Promise<T> | (() => T | Promise<T>)]
 | readonly [Promise<T> | (() => T | Promise<T>), ErrorClass[]]
-| readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: unknown) => T | void]
-| { promise: Promise<T> | (() => T | Promise<T>); timeoutMs?: number; errorsToCatch?: readonly ErrorClass[]; handler?: (error: unknown) => T | void }
+| readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: Error) => T | void]
+| { promise: Promise<T> | (() => T | Promise<T>); timeoutMs?: number; errorsToCatch?: readonly ErrorClass[]; handler?: (error: Error) => T | void }
 
 function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]>(
 inputs: T
@@ -398,8 +398,8 @@ type CatchErrorAllSyncInput<T> =
 | (() => T)
 | readonly [() => T]
 | readonly [() => T, ErrorClass[]]
-| readonly [() => T, readonly ErrorClass[], (error: unknown) => T | void]
-| { fn: () => T; errorsToCatch?: readonly ErrorClass[]; handler?: (error: unknown) => T | void }
+| readonly [() => T, readonly ErrorClass[], (error: Error) => T | void]
+| { fn: () => T; errorsToCatch?: readonly ErrorClass[]; handler?: (error: Error) => T | void }
 
 function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInput<any>[]>(
 inputs: T

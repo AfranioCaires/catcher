@@ -7,6 +7,7 @@
 export * from './core/types'
 export * from './core/factories'
 export * from './core/catchers'
+export { UnknownError } from './core/error-filter'
 export * from './utils/helpers'
 export * from './utils/combinators'
 export * from './batch/async'

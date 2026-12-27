@@ -3,9 +3,14 @@
 ```ts
 type ErrorClass = new (...args: any[]) => Error;
 type CaughtError<C extends readonly ErrorClass[]> =
-  C extends readonly [] ? unknown :
-  number extends C['length'] ? unknown :
+  C extends readonly [] ? Error :
+  number extends C['length'] ? Error :
   InstanceType<C[number]>;
+```
+
+```ts
+class UnknownError extends Error { readonly cause: unknown } // wraps thrown values that are not an Error
+class TimeoutError extends Error {} // returned by catchErrorWithTimeout
 ```
 
 ## catchError
@@ -13,7 +18,7 @@ type CaughtError<C extends readonly ErrorClass[]> =
 ```ts
 async function catchError<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
-): Promise<Result<T, unknown>>;
+): Promise<Result<T, Error>>;
 
 async function catchError<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
@@ -27,7 +32,7 @@ async function catchError<T, const C extends readonly ErrorClass[]>(
 async function catchErrorWithTimeout<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   timeoutMs: number,
-): Promise<Result<T, unknown>>;
+): Promise<Result<T, Error>>;
 
 async function catchErrorWithTimeout<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
@@ -41,7 +46,7 @@ async function catchErrorWithTimeout<T, const C extends readonly ErrorClass[]>(
 ```ts
 function catchErrorSync<T>(
   fn: () => T,
-): Result<T, unknown>;
+): Result<T, Error>;
 
 function catchErrorSync<T, const C extends readonly ErrorClass[]>(
   fn: () => T,
@@ -54,7 +59,7 @@ function catchErrorSync<T, const C extends readonly ErrorClass[]>(
 ```ts
 function catchGenerator<Y, R, N>(
   source: Generator<Y, R, N> | (() => Generator<Y, R, N>),
-): Generator<Result<Y, unknown>, Result<R, unknown> | undefined, N>;
+): Generator<Result<Y, Error>, Result<R, Error> | undefined, N>;
 
 function catchGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
   source: Generator<Y, R, N> | (() => Generator<Y, R, N>),
@@ -63,7 +68,7 @@ function catchGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
 
 function catchAsyncGenerator<Y, R, N>(
   source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>),
-): AsyncGenerator<Result<Y, unknown>, Result<R, unknown> | undefined, N>;
+): AsyncGenerator<Result<Y, Error>, Result<R, Error> | undefined, N>;
 
 function catchAsyncGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
   source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>),
@@ -79,12 +84,12 @@ type CatchErrorAllInput<T> =
   | (() => T | Promise<T>)
   | readonly [Promise<T> | (() => T | Promise<T>)]
   | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[]]
-  | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: unknown) => T | void]
+  | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: Error) => T | void]
   | {
       promise: Promise<T> | (() => T | Promise<T>);
       timeoutMs?: number;
       errorsToCatch?: readonly ErrorClass[];
-      handler?: (error: unknown) => T | void;
+      handler?: (error: Error) => T | void;
     };
 
 function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]>(
@@ -99,8 +104,8 @@ type CatchErrorAllSyncInput<T> =
   | (() => T)
   | readonly [() => T]
   | readonly [() => T, readonly ErrorClass[]]
-  | readonly [() => T, readonly ErrorClass[], (error: unknown) => T | void]
-  | { fn: () => T; errorsToCatch?: readonly ErrorClass[]; handler?: (error: unknown) => T | void };
+  | readonly [() => T, readonly ErrorClass[], (error: Error) => T | void]
+  | { fn: () => T; errorsToCatch?: readonly ErrorClass[]; handler?: (error: Error) => T | void };
 
 function catchErrorAllSync<const T extends readonly CatchErrorAllSyncInput<any>[]>(
   inputs: T,
@@ -140,7 +145,7 @@ function fromNullable<T, E>(value: T | null | undefined, error: E): Result<T, E>
 ```ts
 function fromThrowable<T, Args extends any[]>(
   fn: (...args: Args) => T,
-): (...args: Args) => Result<T, unknown>;
+): (...args: Args) => Result<T, Error>;
 
 function fromThrowable<T, Args extends any[], const C extends readonly ErrorClass[]>(
   fn: (...args: Args) => T,
@@ -153,7 +158,7 @@ function fromThrowable<T, Args extends any[], const C extends readonly ErrorClas
 ```ts
 async function fromPromise<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
-): Promise<Result<T, unknown>>;
+): Promise<Result<T, Error>>;
 
 async function fromPromise<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),

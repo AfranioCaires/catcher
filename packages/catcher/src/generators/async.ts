@@ -1,4 +1,4 @@
-import { shouldCatchError } from '../core/error-filter'
+import { captureError } from '../core/error-filter'
 import { err, ok } from '../core/factories'
 import { CaughtError, ErrorConstructors, Result } from '../core/types'
 
@@ -7,18 +7,13 @@ export type AsyncGeneratorSource<Y, R, N> =
   | AsyncGenerator<Y, R, N>
   | (() => AsyncGenerator<Y, R, N>)
 
-function captureGeneratorError(error: unknown, errorsToCatch?: ErrorConstructors) {
-  if (!shouldCatchError(error, errorsToCatch)) throw error
-  return err(error)
-}
-
 /**
  * Lazily wraps each yielded value in `ok`, yields one `err` for a caught rejection,
  * and preserves a successful final return value.
  */
 export function catchAsyncGenerator<Y, R, N>(
   source: AsyncGeneratorSource<Y, R, N>,
-): AsyncGenerator<Result<Y, unknown>, Result<R, unknown> | undefined, N>
+): AsyncGenerator<Result<Y, Error>, Result<R, Error> | undefined, N>
 export function catchAsyncGenerator<Y, R, N, const C extends ErrorConstructors>(
   source: AsyncGeneratorSource<Y, R, N>,
   errorsToCatch: C,
@@ -26,7 +21,7 @@ export function catchAsyncGenerator<Y, R, N, const C extends ErrorConstructors>(
 export function catchAsyncGenerator<Y, R, N>(
   source: AsyncGeneratorSource<Y, R, N>,
   errorsToCatch?: ErrorConstructors,
-): AsyncGenerator<Result<Y, unknown>, Result<R, unknown> | undefined, N>
+): AsyncGenerator<Result<Y, Error>, Result<R, Error> | undefined, N>
 export async function* catchAsyncGenerator<Y, R, N>(
   source: AsyncGeneratorSource<Y, R, N>,
   errorsToCatch?: ErrorConstructors,
@@ -36,7 +31,7 @@ export async function* catchAsyncGenerator<Y, R, N>(
   try {
     generator = typeof source === 'function' ? source() : source
   } catch (error: unknown) {
-    yield captureGeneratorError(error, errorsToCatch)
+    yield err(captureError(error, errorsToCatch))
     return undefined
   }
 
@@ -51,7 +46,7 @@ export async function* catchAsyncGenerator<Y, R, N>(
       try {
         step = await generator.next(nextValue as N)
       } catch (error: unknown) {
-        yield captureGeneratorError(error, errorsToCatch)
+        yield err(captureError(error, errorsToCatch))
         return undefined
       }
 

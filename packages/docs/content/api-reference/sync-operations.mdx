@@ -49,7 +49,7 @@ console.error(result.error.message);
 
 ## Exception Types
 
-Be aware that JavaScript allows throwing any value, not just Error instances. The `catchErrorSync` function will safely catch strings, numbers, or objects that are thrown.
+Be aware that JavaScript allows throwing any value, not just Error instances. Strings, numbers, or objects that are thrown are wrapped in an `UnknownError`, with the original value in `cause`.
 
 ## Props
 
@@ -70,8 +70,8 @@ Be aware that JavaScript allows throwing any value, not just Error instances. Th
     },
     {
       prop: 'returns',
-      type: 'Result<T, unknown> | Result<T, CaughtError<C>>',
-      description: 'Without filters: Result<T, unknown>. With constructor filters: Result<T, CaughtError<C>>.',
+      type: 'Result<T, Error> | Result<T, CaughtError<C>>',
+      description: 'Without filters: Result<T, Error>. With constructor filters: Result<T, CaughtError<C>>.',
     },
   ]}
 />

@@ -16,11 +16,11 @@ export function fromNullable<T, E>(value: T | null | undefined, error: E): Resul
  *
  * @param fn - The synchronous function to wrap.
  * @param errorsToCatch - Optional array of `Error` constructors to restrict which thrown errors are caught; if omitted, all thrown errors are converted into `err`.
- * @returns A Result-producing function. Without filters the error is `unknown`; with filters it is inferred from the provided constructors.
+ * @returns A Result-producing function. Without filters the error is `Error`; with filters it is inferred from the provided constructors.
  */
 export function fromThrowable<T, Args extends any[] = any[]>(
   fn: (...args: Args) => T,
-): (...args: Args) => Result<T, unknown>
+): (...args: Args) => Result<T, Error>
 export function fromThrowable<T, Args extends any[], const C extends ErrorConstructors>(
   fn: (...args: Args) => T,
   errorsToCatch: C,
@@ -28,7 +28,7 @@ export function fromThrowable<T, Args extends any[], const C extends ErrorConstr
 export function fromThrowable<T, Args extends any[]>(
   fn: (...args: Args) => T,
   errorsToCatch?: ErrorConstructors,
-): (...args: Args) => Result<T, unknown>
+): (...args: Args) => Result<T, Error>
 export function fromThrowable<T, Args extends any[]>(
   fn: (...args: Args) => T,
   errorsToCatch?: ErrorConstructors,
@@ -42,12 +42,12 @@ export function fromThrowable<T, Args extends any[]>(
  * @param promiseOrFn The promise or function to wrap.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export function fromPromise<T>(promise: Promise<T>): Promise<Result<T, unknown>>
+export function fromPromise<T>(promise: Promise<T>): Promise<Result<T, Error>>
 export function fromPromise<T, const C extends ErrorConstructors>(
   promise: Promise<T>,
   errorsToCatch: C,
 ): Promise<Result<T, CaughtError<C>>>
-export function fromPromise<T>(fn: () => T | Promise<T>): Promise<Result<T, unknown>>
+export function fromPromise<T>(fn: () => T | Promise<T>): Promise<Result<T, Error>>
 export function fromPromise<T, const C extends ErrorConstructors>(
   fn: () => T | Promise<T>,
   errorsToCatch: C,
@@ -55,7 +55,7 @@ export function fromPromise<T, const C extends ErrorConstructors>(
 export function fromPromise<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   errorsToCatch?: ErrorConstructors,
-): Promise<Result<T, unknown>>
+): Promise<Result<T, Error>>
 /**
  * Wraps an asynchronous operation or a function call and produces a Result representing success or caught error.
  *
