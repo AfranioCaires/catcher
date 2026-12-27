@@ -109,6 +109,30 @@ async function assertBatchTimeoutAndHandlerContracts() {
   if (syncTuple.isOk()) expectTypeOf(syncTuple.data).toEqualTypeOf<number | string>()
 }
 
+async function assertAbortSignalContracts() {
+  const load = async (signal: AbortSignal) => signal.aborted
+  const result = await catchErrorWithTimeout((signal) => {
+    expectTypeOf(signal).toEqualTypeOf<AbortSignal>()
+    return load(signal)
+  }, 10)
+  if (result.isOk()) expectTypeOf(result.data).toEqualTypeOf<boolean>()
+
+  const [batched] = await catchErrorAll([
+    {
+      promise: (signal) => {
+        expectTypeOf(signal).toEqualTypeOf<AbortSignal>()
+        return load(signal)
+      },
+      timeoutMs: 10,
+    },
+  ])
+  if (batched.isOk()) expectTypeOf(batched.data).toEqualTypeOf<boolean>()
+
+  // Bare functions and tuples do not receive a signal.
+  // @ts-expect-error the function needs a signal
+  await catchErrorAll([load])
+}
+
 async function assertMatchAndAsyncThrowableContracts() {
   const load = async (id: number, force?: boolean) => ({ id, force })
   const safe = fromAsyncThrowable(load, [CustomError])
@@ -213,3 +237,4 @@ void assertAsyncGeneratorContracts
 void assertTupleNarrowing
 void assertBatchTimeoutAndHandlerContracts
 void assertMatchAndAsyncThrowableContracts
+void assertAbortSignalContracts

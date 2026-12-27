@@ -30,12 +30,12 @@ async function catchError<T, const C extends readonly ErrorClass[]>(
 
 ```ts
 async function catchErrorWithTimeout<T>(
-  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
   timeoutMs: number,
 ): Promise<Result<T, Error>>;
 
 async function catchErrorWithTimeout<T, const C extends readonly ErrorClass[]>(
-  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
   timeoutMs: number,
   errorsToCatch: C,
 ): Promise<Result<T, CaughtError<C> | TimeoutError>>;
@@ -86,7 +86,7 @@ type CatchErrorAllInput<T> =
   | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[]]
   | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: Error) => T | void | Promise<T | void>]
   | {
-      promise: Promise<T> | (() => T | Promise<T>);
+      promise: Promise<T> | ((signal: AbortSignal) => T | Promise<T>);
       timeoutMs?: number;
       errorsToCatch?: readonly ErrorClass[];
       handler?: (error: Error) => T | void | Promise<T | void>;

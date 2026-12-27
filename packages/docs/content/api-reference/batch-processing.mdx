@@ -63,6 +63,8 @@ const inputs = [
 
 ### Fallbacks and Timeouts
 
+In the object form, a function receives an `AbortSignal` that is aborted when its `timeoutMs` runs out: `{ promise: (signal) => fetch(url, { signal }), timeoutMs: 3000 }`.
+
 A `handler` can replace an error with a fallback value. The fallback is part of the inferred data type, and an input with `timeoutMs` and `errorsToCatch` includes `TimeoutError` in its error type. If the handler returns `undefined`, the original error is kept.
 
 <CodeBlock

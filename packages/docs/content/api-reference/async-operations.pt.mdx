@@ -48,6 +48,25 @@ console.error('A operação falhou ou expirou:', result.error.message);
 }`}
 />
 
+### Cancelando a Operação
+
+Passe uma função para cancelar o trabalho quando o tempo acabar. Ela recebe um `AbortSignal` para repassar ao `fetch` ou a qualquer outra API compatível. O resultado é um `TimeoutError` mesmo que a operação falhe por ter sido abortada. Uma Promise já iniciada não pode ser cancelada: ela continua executando e seu resultado é ignorado.
+
+<CodeBlock
+  filename="timeout-cancel.ts"
+  language="typescript"
+  code={`import { catchErrorWithTimeout, TimeoutError } from '@catcherjs/core';
+
+const result = await catchErrorWithTimeout(
+  (signal) => fetch('https://api.slow-service.com/data', { signal }),
+  5000
+);
+
+if (result.isErr() && result.error instanceof TimeoutError) {
+  console.error('The request was cancelled');
+}`}
+/>
+
 ## Manipulando Concorrência
 
 Ao lidar com várias promises simultaneamente, você pode encapsular `Promise.all` ou `Promise.allSettled`.
@@ -133,7 +152,7 @@ Criar um Result leva bem menos de um microssegundo, então é seguro usar em amb
   data={[
     {
       prop: 'promiseOrFn',
-      type: 'Promise<T> | (() => T | Promise<T>)',
+      type: 'Promise<T> | ((signal: AbortSignal) => T | Promise<T>)',
       required: true,
       description: 'A Promise ou função que retorna um valor ou Promise a ser executada.',
     },

@@ -69,7 +69,7 @@ const result2 = await catchError(() => fetchUser(id), [NetworkError, TimeoutErro
 ### catchErrorWithTimeout - with timeout
 
 ```ts
-const result = await catchErrorWithTimeout(() => longOperation(), 5000);
+const result = await catchErrorWithTimeout((signal) => fetch(url, { signal }), 5000);
 ```
 
 ### catchErrorSync - synchronous function → Result
