@@ -64,6 +64,26 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 - Interromper a iteração fecha a fonte para executar seus blocos `finally`.
 - Sem filtros, o tipo do erro é `Error`. Arrays de construtores inferem a união selecionada.
 
+## Erros de Limpeza
+
+Quando a iteração vai até o fim, um erro lançado no `finally` da fonte é produzido como `err`, como qualquer outra falha. Quando você para antes, com `break` ou `return`, não há um próximo Result para carregá-lo, então o erro é lançado pelo loop, sem alteração e independentemente dos filtros. Assim, falhas como uma conexão que não fechou continuam visíveis.
+
+Para tratá-lo como valor, envolva o loop. Use `catchError` com uma função async para generators assíncronos.
+
+<CodeBlock
+  filename="generator-cleanup.ts"
+  language="typescript"
+  code={`import { catchErrorSync, catchGenerator } from '@catcherjs/core';
+
+const [cleanupError] = catchErrorSync(() => {
+  for (const result of catchGenerator(readRows)) {
+    if (result.isErr() || result.data.id === 10) break;
+  }
+});
+
+if (cleanupError) console.error('Could not close the source', cleanupError);`}
+/>
+
 ## Props
 
 ### catchGenerator
