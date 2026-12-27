@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-27
+
 ### Breaking
 
 - **Normalized Errors**: Caught values that are not an `Error` (strings, plain objects, `null`, `undefined`) are now wrapped in an exported `UnknownError`, with the original value in `cause`. Code that compared `error` with the thrown value must use `error.cause`.
@@ -11,14 +13,9 @@ All notable changes to this project will be documented in this file.
 - **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
 - **Result Methods**: Methods now live on a shared prototype and need their Result. Call `result.unwrap()` instead of detaching it with `const { unwrap } = result`. Destructuring `error` and `data` is unchanged.
 - **Function Arguments**: Functions passed to `catchErrorWithTimeout` and to the object form of `catchErrorAll` are now called with a signal. Wrap functions with optional parameters: `() => load()`.
-
-### Changed
-
-- **Result Performance**: Creating a Result is dozens of times faster and uses about 25 times less memory, because its methods are no longer recreated on every call.
-
-### Deprecated
-
-- **makeResult**: This internal helper was exported by accident. Use `ok` or `err`.
+- **Timeout Error Filtering**: `catchErrorWithTimeout` no longer captures operation errors outside `errorsToCatch`; timeout failures remain captured.
+- **Stricter Batch Types**: Results with a `handler` include its return type in the data, and filtered inputs with `timeoutMs` include `TimeoutError` in the error. `catchErrorWithTimeout` reports `TimeoutError` instead of the generic `Error`. Code that ignored these cases may stop compiling.
+- **Type Parameters**: Types are inferred from the arguments, and the type parameters of `partition` and of the APIs that accept filters have changed. Remove explicit ones such as `partition<User, Error>(...)` or `catchError<User, typeof ApiError>(...)`.
 
 ### Added
 
@@ -29,11 +26,16 @@ All notable changes to this project will be documented in this file.
 - **Generator Support**: Added lazy `catchGenerator` and `catchAsyncGenerator` APIs that wrap yielded values in `Result`, preserve final return values, forward `next()` input, and close their sources when iteration stops early. If the source fails in `finally` after an early stop, that error is thrown to the consumer.
 - **Coverage Enforcement**: Added type-contract checks and mandatory 100% coverage thresholds for statements, branches, functions, and lines in `@catcherjs/core`.
 
+### Changed
+
+- **Result Performance**: Creating a Result is dozens of times faster and uses about 25 times less memory, because its methods are no longer recreated on every call.
+
+### Deprecated
+
+- **makeResult**: This internal helper was exported by accident. Use `ok` or `err`.
+
 ### Fixed
 
-- **Timeout Error Filtering**: `catchErrorWithTimeout` no longer captures operation errors outside `errorsToCatch`; timeout failures remain captured.
-- **Batch Fallback Types**: The value returned by a `handler` is now part of the inferred data type in `catchErrorAll` and `catchErrorAllSync`. Its error parameter can be annotated with the class selected by the filter.
-- **Timeout Error Types**: Filtered inputs with `timeoutMs` now include `TimeoutError` in the error type, and `catchErrorWithTimeout` reports it instead of the generic `Error`.
 - **Mixed Results in partition**: `partition` now accepts Results of different types, such as the output of `catchErrorAll`.
 - **Abstract Error Classes**: Error filters now accept abstract classes.
 - **Batch Input Types**: `catchErrorAll` now accepts functions that return direct values as well as Promises, matching its runtime behavior and documentation.
