@@ -8,7 +8,7 @@
   "ignorePatterns": [
     "build/**/*",
     "!build/keep.js",
-    "dist/**/*",
+    "**/dist/**",
     "node_modules/**/*",
     "!node_modules"
   ]

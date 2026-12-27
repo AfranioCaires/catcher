@@ -26,8 +26,16 @@ const OK_SYMBOL = Symbol('ok')
  * Internal factory to create the Result object.
  * Implements the hybrid Object/Tuple structure.
  */
-export function makeResult<T, E>(error: E, data: undefined, status: typeof OK_SYMBOL | 'err'): ResultFailure<T, E>
-export function makeResult<T, E>(error: undefined, data: T, status: typeof OK_SYMBOL): ResultSuccess<T, E>
+export function makeResult<T, E>(
+  error: E,
+  data: undefined,
+  status: typeof OK_SYMBOL | 'err',
+): ResultFailure<T, E>
+export function makeResult<T, E>(
+  error: undefined,
+  data: T,
+  status: typeof OK_SYMBOL,
+): ResultSuccess<T, E>
 /**
  * Create a Result value representing either success or failure.
  *
@@ -41,7 +49,11 @@ export function makeResult<T, E>(error: undefined, data: T, status: typeof OK_SY
  * @param status - Discriminator that determines intended status: use `OK_SYMBOL` to permit a success Result or `'err'` to force an error Result. A Result is considered successful only when `status === OK_SYMBOL` and `error === undefined`.
  * @returns A Result<T, E> representing either success (containing `data`) or failure (containing `error`).
  */
-export function makeResult<T, E>(error: E | undefined, data?: T, status: typeof OK_SYMBOL | 'err' = OK_SYMBOL): Result<T, E> {
+export function makeResult<T, E>(
+  error: E | undefined,
+  data?: T,
+  status: typeof OK_SYMBOL | 'err' = OK_SYMBOL,
+): Result<T, E> {
   const isOkStatus = status === OK_SYMBOL && error === undefined
 
   const methods: ResultMethods<T, E> = {

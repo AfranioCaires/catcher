@@ -41,15 +41,21 @@ export async function catchError<T>(
   }
 }
 
-class CatcherTimeoutError extends Error {}
+/** Error returned by `catchErrorWithTimeout` when the operation does not settle in time. */
+export class TimeoutError extends Error {
+  override readonly name = 'TimeoutError'
+}
+
+/** Largest delay supported by `setTimeout`; anything above it would fire almost immediately. */
+const MAX_TIMER_DELAY = 2 ** 31 - 1
 
 /**
  * Execute an operation with a timeout and return its outcome wrapped in a `Result`.
  *
  * @param promiseOrFn - A Promise or a function that returns a value or a Promise.
- * @param timeoutMs - Maximum time to wait in milliseconds before the operation is considered timed out.
+ * @param timeoutMs - Maximum time to wait in milliseconds before the operation is considered timed out. `Infinity` and values above the timer limit (2^31 - 1, about 24.8 days) never time out.
  * @param errorsToCatch - Optional array of Error classes to catch. Timeouts are always returned as `err`; other non-matching errors are rethrown.
- * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when a selected error is thrown or the timeout elapses.
+ * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when a selected error is thrown or the timeout elapses. Timeouts are `TimeoutError` instances.
  */
 export async function catchErrorWithTimeout<T>(
   promise: Promise<T>,
@@ -88,15 +94,16 @@ export async function catchErrorWithTimeout<T>(
         : Promise.resolve(promiseOrFn)
 
     const timeoutPromise = new Promise<never>((_, reject) => {
+      if (timeoutMs > MAX_TIMER_DELAY) return
       timeoutId = setTimeout(() => {
-        reject(new CatcherTimeoutError(`Operation timed out after ${timeoutMs}ms`))
+        reject(new TimeoutError(`Operation timed out after ${timeoutMs}ms`))
       }, timeoutMs)
     })
 
     try {
       return ok(await Promise.race([promise, timeoutPromise]))
     } catch (error: unknown) {
-      if (error instanceof CatcherTimeoutError || shouldCatchError(error, errorsToCatch)) {
+      if (error instanceof TimeoutError || shouldCatchError(error, errorsToCatch)) {
         return err(error)
       }
       throw error

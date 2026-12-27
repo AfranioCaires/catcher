@@ -26,6 +26,18 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       
+      - name: Check tag matches package version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p "require('./packages/catcher/package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+
+      - name: Test Core
+        run: pnpm --filter @catcherjs/core test
+
       - name: Build Core
         run: pnpm --filter @catcherjs/core build
 
