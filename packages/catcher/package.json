@@ -9,15 +9,15 @@
     "safe-catch",
     "typescript"
   ],
-  "homepage": "https://github.com/afraniocaires/catcher/tree/main/packages/catcher#readme",
+  "homepage": "https://github.com/AfranioCaires/catcher/tree/main/packages/catcher#readme",
   "bugs": {
-    "url": "https://github.com/afraniocaires/catcher/issues"
+    "url": "https://github.com/AfranioCaires/catcher/issues"
   },
   "license": "MIT",
   "author": "",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/afraniocaires/catcher.git",
+    "url": "git+https://github.com/AfranioCaires/catcher.git",
     "directory": "packages/catcher"
   },
   "files": [
