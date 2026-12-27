@@ -4,10 +4,10 @@ import { useTheme } from 'next-themes'
 import { useParams } from 'next/navigation'
 import { useEffect, useState, useMemo } from 'react'
 import { getSingletonHighlighter } from 'shiki'
-import { ShikiMagicMove } from 'shiki-magic-move/react'
+import { ShikiMagicMove } from '@shikijs/magic-move/react'
 
 import styles from './code-transformation.module.css'
-import 'shiki-magic-move/dist/style.css'
+import '@shikijs/magic-move/dist/style.css'
 
 const codeBefore = `try {
   const data = await fetchUser(id);
@@ -18,7 +18,7 @@ const codeBefore = `try {
   throw error;
 }`
 
-const codeAfter = `const [error, data] = await catcher(
+const codeAfter = `const [error, data] = await catchError(
   fetchUser(id),
   [UserNotFoundError]
 );

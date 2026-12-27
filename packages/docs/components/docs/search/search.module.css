@@ -217,14 +217,6 @@
   -webkit-box-orient: vertical;
 }
 
-.highlight {
-  background-color: transparent;
-  color: var(--primary);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .searchButton[data-slot='button'] {
   display: flex;
   align-items: center;

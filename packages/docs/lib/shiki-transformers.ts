@@ -41,6 +41,21 @@ export const removePreBackgroundTransformer: ShikiTransformer = {
   },
 }
 
+/** Lets the theme styles color a line, without numbering it. */
+export const plainLinesTransformer: ShikiTransformer = {
+  name: 'plain-lines',
+  line(node) {
+    node.properties['data-line'] = ''
+  },
+}
+
+/** For untitled code, such as install commands. */
+export const plainTransformers = [
+  packageManagerTransformer,
+  plainLinesTransformer,
+  removePreBackgroundTransformer,
+] as ShikiTransformer[]
+
 export const transformers = [
   packageManagerTransformer,
   lineNumbersTransformer,

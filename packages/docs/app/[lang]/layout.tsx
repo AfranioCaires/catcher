@@ -38,13 +38,6 @@ export const metadata: Metadata = {
     description: 'Standardized Error Handling for TypeScript',
     images: ['/og'],
   },
-  icons: {
-    icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.ico', sizes: 'any' },
-    ],
-    shortcut: '/favicon.svg',
-  },
 }
 
 export default async function RootLayout({
@@ -58,11 +51,6 @@ export default async function RootLayout({
 
   return (
     <html className={GeistSans.className} lang={lang} suppressHydrationWarning>
-      <head>
-        <link href="/icon.svg" rel="icon" type="image/svg+xml" />
-        <link href="/favicon.ico" rel="icon" sizes="any" />
-        <link href="/favicon.svg" rel="shortcut icon" />
-      </head>
       <body>
         <div className="root">
           <StyleProvider>
@@ -73,7 +61,7 @@ export default async function RootLayout({
               storageKey="theme"
             >
               <PaletteProvider>
-                <RootProvider i18n={i18nUI.provider(lang)} search={{ enabled: false }}>
+                <RootProvider i18n={i18nUI.provider(lang)} search={{ enabled: false }} theme={{ enabled: false }}>
                   {children}
                   <Analytics />
                 </RootProvider>

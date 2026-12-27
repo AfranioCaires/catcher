@@ -45,11 +45,10 @@ export default async function Page(props: { params: Promise<{ lang: string; slug
   const doc = page.data
   const t = (translations as any)[lang] || translations.en
 
-  const MDX = doc.body
+  const { body: MDX, toc } = await doc.load()
   const links = doc.links
   const components = doc.components
   const motion = doc.motion
-  const toc = doc.toc
 
   const tree = (source.pageTree as any)[lang]
   const neighbours = findNeighbour(tree, page.url)
