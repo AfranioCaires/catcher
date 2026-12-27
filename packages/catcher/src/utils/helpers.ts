@@ -37,6 +37,32 @@ export function fromThrowable<T, Args extends any[]>(
 }
 
 /**
+ * Converts an async function into one that resolves to a `Result` instead of rejecting.
+ * Synchronous throws are caught too.
+ *
+ * @param fn - The async function to wrap.
+ * @param errorsToCatch - Optional array of `Error` constructors; other errors reject the returned Promise.
+ * @returns A function with the same parameters that resolves to a `Result`.
+ */
+export function fromAsyncThrowable<T, Args extends any[] = any[]>(
+  fn: (...args: Args) => T | Promise<T>,
+): (...args: Args) => Promise<Result<T, Error>>
+export function fromAsyncThrowable<T, Args extends any[], const C extends ErrorConstructors>(
+  fn: (...args: Args) => T | Promise<T>,
+  errorsToCatch: C,
+): (...args: Args) => Promise<Result<T, CaughtError<C>>>
+export function fromAsyncThrowable<T, Args extends any[]>(
+  fn: (...args: Args) => T | Promise<T>,
+  errorsToCatch?: ErrorConstructors,
+): (...args: Args) => Promise<Result<T, Error>>
+export function fromAsyncThrowable<T, Args extends any[]>(
+  fn: (...args: Args) => T | Promise<T>,
+  errorsToCatch?: ErrorConstructors,
+): (...args: Args) => Promise<Result<T, any>> {
+  return (...args: Args) => catchError(() => fn(...args), errorsToCatch)
+}
+
+/**
  * Wraps a Promise or a function that returns a value or Promise into a Result.
  * Alias for catchError, providing a more descriptive name for certain contexts.
  * @param promiseOrFn The promise or function to wrap.

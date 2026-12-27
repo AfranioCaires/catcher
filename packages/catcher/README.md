@@ -149,6 +149,8 @@ The Result object provides a rich set of methods for chaining and transforming d
 - isOk() / isErr(): Type guards to check the status.
 - unwrap(): Returns data or throws the error.
 - getOrElse(fallback): Returns data or a default value.
+- getOrElseWith(fn): Returns data or a value computed from the error.
+- match({ ok, err }): Handles both states and returns a value.
 - map(fn): Transforms successful data.
 - mapErr(fn): Transforms errors.
 - andThen(fn): Chains another operation that returns a Result.

@@ -153,6 +153,19 @@ function fromThrowable<T, Args extends any[], const C extends readonly ErrorClas
 ): (...args: Args) => Result<T, CaughtError<C>>;
 ```
 
+## fromAsyncThrowable
+
+```ts
+function fromAsyncThrowable<T, Args extends any[]>(
+  fn: (...args: Args) => T | Promise<T>,
+): (...args: Args) => Promise<Result<T, Error>>;
+
+function fromAsyncThrowable<T, Args extends any[], const C extends readonly ErrorClass[]>(
+  fn: (...args: Args) => T | Promise<T>,
+  errorsToCatch: C,
+): (...args: Args) => Promise<Result<T, CaughtError<C>>>;
+```
+
 ## fromPromise
 
 ```ts
@@ -182,6 +195,8 @@ interface ResultMethods<T, E> {
   unwrap(): T;
   unwrapErr(): E;
   getOrElse<D>(defaultValue: D): T | D;
+  getOrElseWith<D>(fn: (error: E) => D): T | D;
+  match<A, B>(handlers: { ok: (data: T) => A; err: (error: E) => B }): A | B;
   map<U>(fn: (data: T) => U): Result<U, E>;
   mapErr<F>(fn: (error: E) => F): Result<T, F>;
   andThen<U, F>(fn: (data: T) => Result<U, F>): Result<U, E | F>;

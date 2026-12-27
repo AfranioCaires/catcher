@@ -27,6 +27,7 @@ import {
   partition,
   fromNullable,
   fromThrowable,
+  fromAsyncThrowable,
   fromPromise,
   ok,
   err,
@@ -147,6 +148,8 @@ const result = await catchError(getUser(id)).then((r) =>
 | .orElse(fn)                 | Recover from an error with a new Result   |
 | .tap(fn)                    | Side-effect on success (log, cache, etc.) |
 | .tapErr(fn)                 | Side-effect on error                      |
+| .match({ ok, err })         | Handle both states and return a value     |
+| .getOrElseWith(fn)          | Compute a fallback from the error         |
 | .toPromise()                | Convert back to Promise (rejects if err)  |
 
 ---
@@ -218,6 +221,13 @@ const result = fromNullable(cache.get(key), new CacheError("miss"));
 ```ts
 const safeParseJSON = fromThrowable(JSON.parse, [SyntaxError]);
 const result = safeParseJSON('{"ok": true}');
+```
+
+### fromAsyncThrowable - wraps async function
+
+```ts
+const safeFetchUser = fromAsyncThrowable(fetchUser, [NetworkError]);
+const result = await safeFetchUser(1);
 ```
 
 ### fromPromise - readable alias for catchError

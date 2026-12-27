@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import {
   fromNullable,
+  fromAsyncThrowable,
   fromThrowable,
   fromPromise,
   combine,
@@ -60,5 +61,30 @@ describe('Helper Utilities', () => {
     const { ok: okData, err: errData } = partition(results)
     expect(okData).toEqual([1, 2])
     expect(errData).toEqual(['e1', 'e2'])
+  })
+})
+
+describe('fromAsyncThrowable()', () => {
+  const half = async (value: number) => {
+    if (value % 2) throw new RangeError('odd')
+    return value / 2
+  }
+
+  it('forwards arguments and resolves to a Result', async () => {
+    const safe = fromAsyncThrowable(half)
+    expect((await safe(4)).unwrap()).toBe(2)
+    expect((await safe(3)).error).toBeInstanceOf(RangeError)
+  })
+
+  it('catches synchronous throws', async () => {
+    const safe = fromAsyncThrowable((): Promise<number> => {
+      throw new Error('sync')
+    })
+    expect((await safe()).error?.message).toBe('sync')
+  })
+
+  it('rejects with errors outside the filter', async () => {
+    const safe = fromAsyncThrowable(half, [TypeError])
+    await expect(safe(3)).rejects.toBeInstanceOf(RangeError)
   })
 })

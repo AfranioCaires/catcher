@@ -70,7 +70,7 @@ catchError, catchErrorSync, catchErrorWithTimeout,
 catchErrorAll, catchErrorAllSync,
 catchGenerator, catchAsyncGenerator,
 combine, combineAll, partition,
-fromNullable, fromThrowable, fromPromise,
+fromNullable, fromThrowable, fromAsyncThrowable, fromPromise,
 ok, err,
 Result, AsyncResult,
 } from "@catcherjs/core";
@@ -182,6 +182,8 @@ const result = await catchError(getUser(id))
 | .orElse(fn)                 | Recover from an error with a new Result   |
 | .tap(fn)                    | Side-effect on success (log, cache, etc.) |
 | .tapErr(fn)                 | Side-effect on error                      |
+| .match({ ok, err })         | Handle both states and return a value     |
+| .getOrElseWith(fn)          | Compute a fallback from the error         |
 | .toPromise()                | Convert back to Promise (rejects if err)  |
 
 ---
@@ -256,6 +258,13 @@ const result = fromNullable(cache.get(key), new CacheError("miss"));
 \`\`\`ts
 const safeParseJSON = fromThrowable(JSON.parse, [SyntaxError]);
 const result = safeParseJSON('{"ok": true}');
+\`\`\`
+
+### fromAsyncThrowable - wraps async function
+
+\`\`\`ts
+const safeFetchUser = fromAsyncThrowable(fetchUser, [NetworkError]);
+const result = await safeFetchUser(1);
 \`\`\`
 
 ### fromPromise - readable alias for catchError
@@ -469,6 +478,8 @@ isErr(): this is ResultFailure<T, E>
 unwrap(): T
 unwrapErr(): E
 getOrElse<D>(defaultValue: D): T | D
+getOrElseWith<D>(fn: (error: E) => D): T | D
+match<A, B>(handlers: { ok: (data: T) => A; err: (error: E) => B }): A | B
 map<U>(fn: (data: T) => U): Result<U, E>
 mapErr<F>(fn: (error: E) => F): Result<T, F>
 andThen<U, F>(fn: (data: T) => Result<U, F>): Result<U, E | F>

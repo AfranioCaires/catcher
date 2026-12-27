@@ -92,6 +92,19 @@ console.error('Failed to parse:', result.error.message);
 }`}
 />
 
+### `fromAsyncThrowable`
+
+Wraps an async function into one that resolves to a `Result` instead of rejecting. Use it instead of `fromThrowable` for functions that return a Promise: `fromThrowable` cannot catch their rejections.
+
+<CodeBlock
+  filename="async-throwable.ts"
+  language="typescript"
+  code={`import { fromAsyncThrowable } from '@catcherjs/core';
+
+const safeFetchUser = fromAsyncThrowable(fetchUser, [NetworkError]);
+const result = await safeFetchUser(1);`}
+/>
+
 ### `fromPromise`
 
 An alias for `catchError`. It wraps a Promise and returns an `AsyncResult`.
@@ -204,6 +217,29 @@ const result = await fromPromise(fetch('https://api.example.com/data'));`}
       prop: 'returns',
       type: '(...args) => Result<T, E>',
       description: 'A new function that returns a Result instead of throwing.',
+    },
+  ]}
+/>
+
+### fromAsyncThrowable
+
+<PropTable
+  data={[
+    {
+      prop: 'fn',
+      type: '(...args) => T | Promise<T>',
+      required: true,
+      description: 'The async function to wrap. Synchronous throws are caught too.',
+    },
+    {
+      prop: 'errorsToCatch',
+      type: 'ErrorClass[]',
+      description: 'Optional array of Error classes to catch. Other errors reject.',
+    },
+    {
+      prop: 'returns',
+      type: '(...args) => Promise<Result<T, E>>',
+      description: 'A new function that resolves to a Result.',
     },
   ]}
 />
