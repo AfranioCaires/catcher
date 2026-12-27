@@ -1,6 +1,9 @@
 import { err, ok } from '../core/factories'
 import { Result } from '../core/types'
 
+type DataOf<R> = R extends { unwrap(): infer T } ? T : never
+type ErrorOf<R> = R extends { unwrapErr(): infer E } ? E : never
+
 /**
  * Combines multiple Results into a single Result containing an array of data.
  * Returns the first error encountered if any Result is a failure.
@@ -42,11 +45,14 @@ export function combineAll<T extends readonly Result<any, any>[]>(
 
 /**
  * Partitions an array of Results into two separate arrays: one for successes and one for failures.
+ * Results of different types can be mixed, such as the output of `catchErrorAll`.
  * @param results Array of Results to partition.
  */
-export function partition<T, E>(results: Result<T, E>[]): { ok: T[]; err: E[] } {
-  const oks: T[] = []
-  const errs: E[] = []
+export function partition<const T extends readonly Result<any, any>[]>(
+  results: T,
+): { ok: DataOf<T[number]>[]; err: ErrorOf<T[number]>[] } {
+  const oks: any[] = []
+  const errs: any[] = []
   for (const result of results) {
     if (result.isOk()) oks.push(result.data)
     else errs.push(result.error)

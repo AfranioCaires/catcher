@@ -1,5 +1,5 @@
-/** Constructor for an Error subclass accepted by error filters. */
-export type ErrorConstructor<E extends Error = Error> = new (...args: any[]) => E
+/** Constructor for an Error subclass, abstract or not, accepted by error filters. */
+export type ErrorConstructor<E extends Error = Error> = abstract new (...args: any[]) => E
 
 /** Read-only list of Error constructors accepted by error filters. */
 export type ErrorConstructors = readonly ErrorConstructor[]

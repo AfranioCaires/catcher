@@ -7,7 +7,13 @@ import {
   catchAsyncGenerator,
   catchGenerator,
   catchErrorSync,
+  combine,
+  combineAll,
+  err,
   fromAsyncThrowable,
+  ok,
+  partition,
+  type Result,
   fromPromise,
   fromThrowable,
   TimeoutError,
@@ -162,6 +168,37 @@ async function assertMatchAndAsyncThrowableContracts() {
   if (unfiltered.isErr()) expectTypeOf(unfiltered.error).toEqualTypeOf<Error>()
 }
 
+async function assertPartitionContracts(users: Result<{ id: number }, CustomError>[]) {
+  const same = partition(users)
+  expectTypeOf(same.ok).toEqualTypeOf<{ id: number }[]>()
+  expectTypeOf(same.err).toEqualTypeOf<CustomError[]>()
+
+  const batch = await catchErrorAll([() => 1, [() => 'two', [CustomError]]])
+  const mixed = partition(batch)
+  expectTypeOf(mixed.ok).toEqualTypeOf<(number | string)[]>()
+  expectTypeOf(mixed.err).toEqualTypeOf<(Error | CustomError)[]>()
+
+  const combined = combine([users[0], ok('a')])
+  if (combined.isOk()) expectTypeOf(combined.data).toEqualTypeOf<[{ id: number }, string]>()
+  if (combined.isErr()) expectTypeOf(combined.error).toEqualTypeOf<CustomError>()
+
+  const all = combineAll([users[0], ok('a')])
+  if (all.isOk()) expectTypeOf(all.data).toEqualTypeOf<[{ id: number }, string]>()
+  if (all.isErr()) expectTypeOf(all.error).toEqualTypeOf<CustomError[]>()
+
+  const literal = partition([ok(1), err('fail')])
+  expectTypeOf(literal.ok).toEqualTypeOf<number[]>()
+  expectTypeOf(literal.err).toEqualTypeOf<string[]>()
+}
+
+function assertAbstractFilterContracts() {
+  abstract class DomainError extends Error {
+    abstract readonly code: string
+  }
+  const result = catchErrorSync(() => 1, [DomainError])
+  if (result.isErr()) expectTypeOf(result.error.code).toEqualTypeOf<string>()
+}
+
 function assertSyncContracts() {
   const unfilteredResult = catchErrorSync(() => 1)
   if (unfilteredResult.isErr()) expectTypeOf(unfilteredResult.error).toEqualTypeOf<Error>()
@@ -238,3 +275,5 @@ void assertTupleNarrowing
 void assertBatchTimeoutAndHandlerContracts
 void assertMatchAndAsyncThrowableContracts
 void assertAbortSignalContracts
+void assertPartitionContracts
+void assertAbstractFilterContracts
