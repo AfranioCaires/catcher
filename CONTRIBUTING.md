@@ -15,7 +15,7 @@ This project is a monorepo managed by [pnpm](https://pnpm.io/).
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/afraniocaires/catcher.git
+   git clone https://github.com/AfranioCaires/catcher.git
    cd catcher
    ```
 
@@ -64,6 +64,26 @@ pnpm format
 2. Ensure your changes follow the project's coding style and pass all tests.
 3. Update the documentation if necessary.
 4. Submit a pull request with a clear description of your changes.
+
+## Releasing
+
+Merging a version bump publishes it. Do not create tags or run `npm publish` by hand.
+
+1. Add changes to `[Unreleased]` in `CHANGELOG.md` as they land. Put breaking ones under `### Breaking`.
+2. To release, open a pull request that bumps `version` in `packages/catcher/package.json` and moves the `[Unreleased]` entries to `## [x.y.z] - YYYY-MM-DD`.
+3. Merge it. The `Release` workflow tests and publishes the package, waits for npm, installs the published version, then creates the `vx.y.z` tag and the GitHub Release from the changelog.
+
+Run `pnpm release:check` to validate a release locally. CI rejects a release that still has `[Unreleased]` entries, or that has a `Breaking` section without a new major version.
+
+If the `Verify and create GitHub Release` job fails, use **Re-run failed jobs**: it does not publish again.
+
+### Fixing an older version
+
+Create a branch such as `1.x` from the last tag of that version, then open the release pull request against it. The branch needs the current `.github/workflows` and `scripts` directories and the root `package.json` scripts; tags up to `v1.0.5` do not have them. Versions lower than the newest one are published under a tag such as `latest-1`, so `latest` does not move back.
+
+### npm access
+
+Publishing uses an npm Trusted Publisher for `AfranioCaires/catcher` and `publish.yml`. Both are case-sensitive. A new configuration expires if nothing is published before the date shown on npm.
 
 ## Code of Conduct
 

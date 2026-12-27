@@ -4,9 +4,11 @@
   "scripts": {
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "lint": "oxlint packages",
-    "format": "oxfmt packages --write",
-    "format:check": "oxfmt packages/catcher --check",
+    "lint": "oxlint packages scripts",
+    "format": "oxfmt packages scripts --write",
+    "format:check": "oxfmt packages/catcher scripts --check",
+    "test:release": "node --test scripts/release.test.mjs",
+    "release:check": "node scripts/release.mjs check",
     "dev": "pnpm -r dev"
   },
   "devDependencies": {
