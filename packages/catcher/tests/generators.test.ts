@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { catchAsyncGenerator, catchGenerator } from '../src/index'
+import { catchAsyncGenerator, catchError, catchErrorSync, catchGenerator } from '../src/index'
 
 class SelectedError extends Error {}
 
@@ -179,5 +179,53 @@ describe('catchAsyncGenerator', () => {
     }
 
     expect(closed).toBe(true)
+  })
+})
+
+describe('cleanup errors', () => {
+  const failure = new SelectedError('cleanup')
+  const closeConnection = () => {
+    throw failure
+  }
+
+  function* source() {
+    try {
+      yield 1
+    } finally {
+      closeConnection()
+    }
+  }
+
+  async function* asyncSource() {
+    yield* source()
+  }
+
+  it('yields the error when iteration runs to the end', async () => {
+    const results = [...catchGenerator(source)]
+    expect(results.map((result) => result.error)).toEqual([undefined, failure])
+
+    const errors = []
+    for await (const result of catchAsyncGenerator(asyncSource)) errors.push(result.error)
+    expect(errors).toEqual([undefined, failure])
+  })
+
+  it('throws the error, regardless of filters, when iteration stops early', async () => {
+    const stopped = catchErrorSync(() => {
+      for (const _ of catchGenerator(source, [TypeError])) break
+    })
+    expect(stopped.error).toBe(failure)
+
+    const asyncStopped = await catchError(async () => {
+      for await (const _ of catchAsyncGenerator(asyncSource, [TypeError])) break
+    })
+    expect(asyncStopped.error).toBe(failure)
+  })
+
+  it('does not replace an error thrown by the loop body', () => {
+    const bodyError = new Error('body')
+    const result = catchErrorSync(() => {
+      for (const _ of catchGenerator(source)) throw bodyError
+    })
+    expect(result.error).toBe(bodyError)
   })
 })

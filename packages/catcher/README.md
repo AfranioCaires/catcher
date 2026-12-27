@@ -117,7 +117,7 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 }
 ```
 
-Both wrappers preserve values sent through `.next()`, expose a successful final `return` as `ok(...)` to manual iterator consumers, and close the source when iteration stops early.
+Both wrappers preserve values sent through `.next()`, expose a successful final `return` as `ok(...)` to manual iterator consumers, and close the source when iteration stops early. If the source throws in `finally` after an early stop, that error is thrown to the consumer.
 
 ### Sync Operations
 

@@ -10,6 +10,9 @@ export type AsyncGeneratorSource<Y, R, N> =
 /**
  * Lazily wraps each yielded value in `ok`, yields one `err` for a caught rejection,
  * and preserves a successful final return value.
+ *
+ * If the consumer stops early and the source fails while cleaning up (in `finally`), that
+ * failure is thrown to the consumer: no further `Result` can be delivered at that point.
  */
 export function catchAsyncGenerator<Y, R, N>(
   source: AsyncGeneratorSource<Y, R, N>,

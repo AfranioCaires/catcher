@@ -84,7 +84,7 @@ const result2 = catchErrorSync(() => riskyOp(), [TypeError]);
 
 ## 3. Generator Streams
 
-Both wrappers stay lazy, emit `ok` for each yielded value, emit one `err` for a caught failure, and close the source when iteration stops early.
+Both wrappers stay lazy, emit `ok` for each yielded value, emit one `err` for a caught failure, and close the source when iteration stops early. If the source throws in `finally` after an early stop, that error is thrown to the consumer.
 
 ```ts
 for (const result of catchGenerator(readRows, [RowError, TypeError])) {
