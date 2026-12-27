@@ -1,16 +1,16 @@
 import rehypeShiki from '@shikijs/rehype'
 import { rehypeToc } from 'fumadocs-core/mdx-plugins'
-import { defineConfig, defineDocs, frontmatterSchema } from 'fumadocs-mdx/config'
+import { defineConfig } from 'fumadocs-mdx/config'
 import { getSingletonHighlighter } from 'shiki'
-import { z } from 'zod'
 
-import { transformers } from '@/lib/shiki-transformers'
+import { plainTransformers } from '@/lib/shiki-transformers'
 
 import rehypeCodeStyleFilter from './lib/rehype-code-style-filter'
 import remarkTitledCode from './lib/remark-titled-code'
 
 export default defineConfig({
   mdxOptions: {
+    rehypeCodeOptions: false,
     remarkPlugins: [remarkTitledCode],
     rehypePlugins: [
       rehypeToc,
@@ -36,28 +36,13 @@ export default defineConfig({
             dark: 'github-dark',
             light: 'github-light',
           },
-          transformers,
+          defaultColor: false,
+          transformers: plainTransformers,
           defaultLang: 'tsx',
           inline: 'tailing-curly-colon',
         },
       ],
       rehypeCodeStyleFilter,
     ],
-  },
-})
-
-export const docs = defineDocs({
-  dir: './content',
-  docs: {
-    schema: frontmatterSchema.extend({
-      links: z
-        .object({
-          doc: z.string().optional(),
-          api: z.string().optional(),
-        })
-        .optional(),
-      components: z.array(z.string()).optional(),
-      motion: z.boolean().optional(),
-    }),
   },
 })

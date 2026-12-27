@@ -1,7 +1,7 @@
 'use client'
 
 import { createMarkdownRenderer } from 'fumadocs-core/content/md'
-import { useDocsSearch } from 'fumadocs-core/search/client'
+import { useFetchSearch, useHighlightQuery } from 'fumadocs-core/search/client'
 import { Astroid, ChevronRight, Component, FileText, Hash, Info, Puzzle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -24,7 +24,6 @@ import {
 } from '@/components/ui/command/command'
 import { Kbd } from '@/components/ui/kbd/kbd'
 import { useKeyboardShortcut } from '@/hooks/use-keyboard-shortcut'
-import { cn } from '@/lib/utils'
 
 import { SearchTrigger } from './search-trigger'
 
@@ -70,10 +69,14 @@ const mdRenderer = createMarkdownRenderer({
   remarkRehypeOptions: { allowDangerousHtml: false },
 })
 
-const mdComponents = {
-  mark(props: any) {
-    return <mark {...props} className={styles.highlight} />
-  },
+function ResultText({ content, query }: { content: string; query: string }) {
+  const highlightRef = useHighlightQuery(query)
+
+  return (
+    <div className={styles.resultText} key={content} ref={highlightRef}>
+      <mdRenderer.Markdown>{content}</mdRenderer.Markdown>
+    </div>
+  )
 }
 
 export function Search({ tree }: { tree?: any }) {
@@ -83,9 +86,7 @@ export function Search({ tree }: { tree?: any }) {
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const { setSearch, query } = useDocsSearch({
-    type: 'fetch',
-  })
+  const { onSearchChange: setSearch, isLoading, data } = useFetchSearch({ locale: lang as string })
 
   const t = {
     en: {
@@ -183,16 +184,16 @@ export function Search({ tree }: { tree?: any }) {
   }, [tree])
 
   const searchResults = useMemo(() => {
-    if (!query.data || query.data === 'empty' || !Array.isArray(query.data)) {
-      return []
-    }
+    const results = (data?.items ?? []).flatMap((item) =>
+      item.type === 'table' ? item.rows : [item],
+    )
 
-    return query.data.filter(
-      (item: any, index: number, self: any[]) =>
+    return results.filter(
+      (item, index) =>
         !(item.type === 'text' && item.content.trim().split(/\s+/).length <= 1) &&
-        index === self.findIndex((t) => t.content === item.content),
+        index === results.findIndex((other) => other.content === item.content),
     ) as SearchResult[]
-  }, [query.data])
+  }, [data])
 
   const itemToStringValue = useCallback((item: unknown) => {
     if (!item || typeof item !== 'object') return ''
@@ -202,7 +203,6 @@ export function Search({ tree }: { tree?: any }) {
   }, [])
 
   const showSearchResults = inputValue.trim().length > 0
-  const isLoading = query.isLoading
   const hasSearchResults = searchResults.length > 0
 
   const allItems = useMemo(() => {
@@ -265,11 +265,7 @@ export function Search({ tree }: { tree?: any }) {
                                     ))}
                                   </div>
                                 )}
-                                <div className={cn(styles.resultText)}>
-                                  <mdRenderer.Markdown components={mdComponents}>
-                                    {result.content}
-                                  </mdRenderer.Markdown>
-                                </div>
+                                <ResultText content={result.content} query={data?.query ?? ''} />
                               </div>
                             </div>
                           </CommandItem>

@@ -400,3 +400,9 @@
     transform: scale(1);
   }
 }
+
+/* Matches in the search results. */
+::highlight(fd-search) {
+  color: var(--primary);
+  text-decoration: underline;
+}

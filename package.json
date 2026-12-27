@@ -12,9 +12,9 @@
     "dev": "pnpm -r dev"
   },
   "devDependencies": {
-    "oxfmt": "^0.48.0",
-    "oxlint": "^1.65.0",
-    "typescript": "6.0.3"
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "typescript": "7.1.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
