@@ -74,6 +74,12 @@ Handles operations that might hang by adding a timeout. Accepts a Promise or a f
 Timeout failures are always returned as errors. When `errorsToCatch` is provided, operation errors outside that list are re-thrown.
 Timeouts return an exported `TimeoutError`, so you can detect them with `instanceof`. `Infinity` and values above 2^31 - 1 ms never time out.
 
+A function receives an `AbortSignal`, aborted when the time runs out:
+
+```typescript
+const result = await catchErrorWithTimeout((signal) => fetch(url, { signal }), 5000)
+```
+
 ### Generator Operations
 
 #### catchGenerator(generatorOrFactory, errorsToCatch?)

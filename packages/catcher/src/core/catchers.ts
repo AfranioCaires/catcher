@@ -51,7 +51,10 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1
 /**
  * Execute an operation with a timeout and return its outcome wrapped in a `Result`.
  *
- * @param promiseOrFn - A Promise or a function that returns a value or a Promise.
+ * A function receives an `AbortSignal` that is aborted when the time runs out, so it can stop its work.
+ * A Promise that has already started cannot be cancelled: it keeps running and its outcome is ignored.
+ *
+ * @param promiseOrFn - A Promise or a function that receives an `AbortSignal` and returns a value or a Promise.
  * @param timeoutMs - Maximum time to wait in milliseconds before the operation is considered timed out. `Infinity` and values above the timer limit (2^31 - 1, about 24.8 days) never time out.
  * @param errorsToCatch - Optional array of Error classes to catch. Timeouts are always returned as `err`; other non-matching errors are rethrown.
  * @returns A `Result` that is `ok(value)` when the operation completes successfully, or `err(error)` when a selected error is thrown or the timeout elapses. Timeouts are `TimeoutError` instances.
@@ -66,36 +69,40 @@ export async function catchErrorWithTimeout<T, const C extends ErrorConstructors
   errorsToCatch: C,
 ): Promise<Result<T, CaughtError<C> | TimeoutError>>
 export async function catchErrorWithTimeout<T>(
-  fn: () => T | Promise<T>,
+  fn: (signal: AbortSignal) => T | Promise<T>,
   timeoutMs: number,
 ): Promise<Result<T, Error>>
 export async function catchErrorWithTimeout<T, const C extends ErrorConstructors>(
-  fn: () => T | Promise<T>,
+  fn: (signal: AbortSignal) => T | Promise<T>,
   timeoutMs: number,
   errorsToCatch: C,
 ): Promise<Result<T, CaughtError<C> | TimeoutError>>
 export async function catchErrorWithTimeout<T>(
-  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
   timeoutMs: number,
   errorsToCatch?: ErrorConstructors,
 ): Promise<Result<T, Error>>
 export async function catchErrorWithTimeout<T>(
-  promiseOrFn: Promise<T> | (() => T | Promise<T>),
+  promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
   timeoutMs: number,
   errorsToCatch?: ErrorConstructors,
 ): Promise<Result<T, any>> {
+  const controller = new AbortController()
   let timeoutId: ReturnType<typeof setTimeout> | undefined
 
   try {
     const promise =
       typeof promiseOrFn === 'function'
-        ? Promise.resolve().then(() => promiseOrFn())
+        ? Promise.resolve().then(() => promiseOrFn(controller.signal))
         : Promise.resolve(promiseOrFn)
 
     const timeoutPromise = new Promise<never>((_, reject) => {
       if (timeoutMs > MAX_TIMER_DELAY) return
       timeoutId = setTimeout(() => {
-        reject(new TimeoutError(`Operation timed out after ${timeoutMs}ms`))
+        const error = new TimeoutError(`Operation timed out after ${timeoutMs}ms`)
+        // Reject first so the timeout wins over the failure caused by aborting.
+        reject(error)
+        controller.abort(error)
       }, timeoutMs)
     })
 

@@ -107,7 +107,7 @@ const result2 = await catchError(() => fetchUser(id), [NetworkError, TimeoutErro
 ### catchErrorWithTimeout - com timeout
 
 \`\`\`ts
-const result = await catchErrorWithTimeout(() => longOperation(), 5000);
+const result = await catchErrorWithTimeout((signal) => fetch(url, { signal }), 5000);
 \`\`\`
 
 ### catchErrorSync - synchronous function → Result
@@ -348,7 +348,7 @@ errorsToCatch: C
 
 \`\`\`ts
 async function catchErrorWithTimeout<T, E extends ErrorClass>(
-promiseOrFn: Promise<T> | (() => T | Promise<T>),
+promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
 timeoutMs: number,
 errorsToCatch?: E[]
 ): Promise<Result<T, InstanceType<E> | TimeoutError>>
@@ -393,7 +393,7 @@ type CatchErrorAllInput<T> =
 | readonly [Promise<T> | (() => T | Promise<T>)]
 | readonly [Promise<T> | (() => T | Promise<T>), ErrorClass[]]
 | readonly [Promise<T> | (() => T | Promise<T>), readonly ErrorClass[], (error: Error) => T | void | Promise<T | void>]
-| { promise: Promise<T> | (() => T | Promise<T>); timeoutMs?: number; errorsToCatch?: readonly ErrorClass[]; handler?: (error: Error) => T | void | Promise<T | void> }
+| { promise: Promise<T> | ((signal: AbortSignal) => T | Promise<T>); timeoutMs?: number; errorsToCatch?: readonly ErrorClass[]; handler?: (error: Error) => T | void | Promise<T | void> }
 
 function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]>(
 inputs: T

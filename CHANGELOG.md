@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - **Error Filters**: `errorsToCatch: [Error]` now also catches those values, and `[UnknownError]` selects only them. Unselected values are still re-thrown unchanged.
 - **Filtered Error Inference**: Error constructor arrays now infer the union of selected error classes across catcher, helper, batch, and generator APIs.
 - **Result Methods**: Methods now live on a shared prototype and need their Result. Call `result.unwrap()` instead of detaching it with `const { unwrap } = result`. Destructuring `error` and `data` is unchanged.
+- **Function Arguments**: Functions passed to `catchErrorWithTimeout` and to the object form of `catchErrorAll` are now called with a signal. Wrap functions with optional parameters: `() => load()`.
 
 ### Changed
 
@@ -21,6 +22,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **Cancellation on Timeout**: Functions passed to `catchErrorWithTimeout`, and to the object form of `catchErrorAll`, receive an `AbortSignal` that is aborted when the time runs out. The result is still a `TimeoutError`.
 - **match**: `result.match({ ok, err })` handles both states and returns a value.
 - **getOrElseWith**: Computes a fallback from the error, only on failure. `getOrElse` is unchanged.
 - **fromAsyncThrowable**: Wraps an async function so it resolves to a `Result`. `fromThrowable` cannot catch rejections.
