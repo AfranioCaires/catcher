@@ -9,57 +9,49 @@ If you need to execute a list of operations and collect all their results, witho
 
 Use `catchErrorAll` for Promises or functions that return direct values or Promises. It runs the inputs concurrently and returns a corresponding tuple of Result objects.
 
-<CodeBlock
-  filename="batch-async.ts"
-  language="typescript"
-  code={`import { catchErrorAll } from '@catcherjs/core';
+```typescript title="batch-async.ts"
+import { catchErrorAll } from '@catcherjs/core';
 
 async function processTasks() {
-const tasks = [
-Promise.resolve('Task 1 complete'),
-Promise.reject(new Error('Task 2 failed')),
-Promise.resolve('Task 3 complete')
-];
+  const tasks = [
+    Promise.resolve('Task 1 complete'),
+    Promise.reject(new Error('Task 2 failed')),
+    Promise.resolve('Task 3 complete'),
+  ];
 
-    const results = await catchErrorAll(tasks);
+  const results = await catchErrorAll(tasks);
 
-    results.forEach(result => {
-        if (result.isOk()) {
-            console.log(result.data);
-        } else {
-            console.error(result.error.message);
-        }
-    });
-
-}`}
-/>
+  results.forEach((result) => {
+    if (result.isOk()) {
+      console.log(result.data);
+    } else {
+      console.error(result.error.message);
+    }
+  });
+}
+```
 
 ### Sync Batch
 
 Use `catchErrorAllSync` for an array of synchronous functions. It executes them sequentially and returns an array of Result objects.
 
-<CodeBlock
-  filename="batch-sync.ts"
-  language="typescript"
-  code={`import { catchErrorAllSync } from '@catcherjs/core';
+```typescript title="batch-sync.ts"
+import { catchErrorAllSync } from '@catcherjs/core';
 
 function parseMultiple() {
-const inputs = [
-() => JSON.parse('{"a": 1}'),
-() => JSON.parse('invalid'),
-() => JSON.parse('{"c": 3}')
-];
+  const inputs = [
+    () => JSON.parse('{"a": 1}'),
+    () => JSON.parse('invalid'),
+    () => JSON.parse('{"c": 3}'),
+  ];
 
-    const results = catchErrorAllSync(inputs);
+  const results = catchErrorAllSync(inputs);
 
-    const successfulParses = results
-        .filter(r => r.isOk())
-        .map(r => r.data);
+  const successfulParses = results.filter((r) => r.isOk()).map((r) => r.data);
 
-    console.log(successfulParses);
-
-}`}
-/>
+  console.log(successfulParses);
+}
+```
 
 ### Fallbacks and Timeouts
 
@@ -67,17 +59,20 @@ In the object form, a function receives an `AbortSignal` that is aborted when it
 
 A `handler` can replace an error with a fallback value. The fallback is part of the inferred data type, and an input with `timeoutMs` and `errorsToCatch` includes `TimeoutError` in its error type. If the handler returns `undefined`, the original error is kept.
 
-<CodeBlock
-  filename="batch-handler.ts"
-  language="typescript"
-  code={`import { catchErrorAll } from '@catcherjs/core';
+```typescript title="batch-handler.ts"
+import { catchErrorAll } from '@catcherjs/core';
 
 const [user] = await catchErrorAll([
-{ promise: fetchUser(1), timeoutMs: 3000, errorsToCatch: [NetworkError], handler: () => null }
+  {
+    promise: fetchUser(1),
+    timeoutMs: 3000,
+    errorsToCatch: [NetworkError],
+    handler: () => null,
+  },
 ]);
 
-if (user.isOk()) console.log(user.data?.name);`}
-/>
+if (user.isOk()) console.log(user.data?.name);
+```
 
 ## Props
 

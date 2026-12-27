@@ -13,29 +13,27 @@ The `Result` object provides a rich, fluent API heavily inspired by functional p
 
 Transforms the success data using a provided function. If the result is an error, it ignores the function and returns the error as-is.
 
-<CodeBlock
-  filename="map-usage.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="map-usage.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 const result = catchErrorSync(() => JSON.parse('{"count": 5}'));
 
-const doubled = result.map(data => data.count * 2);
+const doubled = result.map((data) => data.count * 2);
 
-console.log(doubled.unwrap()); `}
-/>
+console.log(doubled.unwrap());
+```
 
 ### `mapErr`
 
 Transforms the error using a provided function. If the result is a success, it returns the success as-is.
 
-<CodeBlock
-  filename="error-mapping.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => { throw new Error('Not found') });
+```typescript title="error-mapping.ts"
+const result = catchErrorSync(() => {
+  throw new Error('Not found');
+});
 
-const customErrorResult = result.mapErr(err => new CustomError(err.message));`}
-/>
+const customErrorResult = result.mapErr((err) => new CustomError(err.message));
+```
 
 ## Chaining Methods
 
@@ -43,25 +41,23 @@ const customErrorResult = result.mapErr(err => new CustomError(err.message));`}
 
 Chains another operation that also returns a `Result`. If the first operation fails, the chained operation is skipped. Both `andThen` and `flatMap` are identical aliases.
 
-<CodeBlock
-  filename="chaining.ts"
-  language="typescript"
-  code={`const processData = (raw: string) => {
-    return catchErrorSync(() => JSON.parse(raw))
-        .andThen(parsed => catchErrorSync(() => validateSchema(parsed)));
-};`}
-/>
+```typescript title="chaining.ts"
+const processData = (raw: string) => {
+  return catchErrorSync(() => JSON.parse(raw)).andThen((parsed) =>
+    catchErrorSync(() => validateSchema(parsed)),
+  );
+};
+```
 
 ### `orElse`
 
 Recovers from an error by returning a new `Result`. If the original result is a success, it ignores the function and returns the success as-is.
 
-<CodeBlock
-  filename="recovery.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => fetchFromCache())
-    .orElse(() => catchErrorSync(() => fetchFromDatabase()));`}
-/>
+```typescript title="recovery.ts"
+const result = catchErrorSync(() => fetchFromCache()).orElse(() =>
+  catchErrorSync(() => fetchFromDatabase()),
+);
+```
 
 ## Side-Effect Methods
 
@@ -69,24 +65,21 @@ Recovers from an error by returning a new `Result`. If the original result is a 
 
 Executes a side-effect (like logging) if the result is a success. It does not modify the `Result` and returns it unchanged, allowing further chaining.
 
-<CodeBlock
-  filename="side-effects.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => computeValue())
-    .tap(data => console.log('Successfully computed:', data))
-    .map(data => data * 2);`}
-/>
+```typescript title="side-effects.ts"
+const result = catchErrorSync(() => computeValue())
+  .tap((data) => console.log('Successfully computed:', data))
+  .map((data) => data * 2);
+```
 
 ### `tapErr`
 
 Executes a side-effect if the result is an error.
 
-<CodeBlock
-  filename="error-logging.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => riskyOperation())
-    .tapErr(err => console.error('Operation failed:', err.message));`}
-/>
+```typescript title="error-logging.ts"
+const result = catchErrorSync(() => riskyOperation()).tapErr((err) =>
+  console.error('Operation failed:', err.message),
+);
+```
 
 ## Utility Methods
 
@@ -94,29 +87,25 @@ Executes a side-effect if the result is an error.
 
 Handles both states and returns the value of the handler that ran. TypeScript requires both handlers.
 
-<CodeBlock
-  filename="match.ts"
-  language="typescript"
-  code={`import { catchError } from '@catcherjs/core';
+```typescript title="match.ts"
+import { catchError } from '@catcherjs/core';
 
 const message = (await catchError(fetchUser(1))).match({
   ok: (user) => user.name,
-  err: (error) => error.message
-});`}
-/>
+  err: (error) => error.message,
+});
+```
 
 ### `getOrElseWith`
 
 Computes a fallback from the error, only when the result is a failure. Use `getOrElse` when the fallback is already available.
 
-<CodeBlock
-  filename="get-or-else-with.ts"
-  language="typescript"
-  code={`const user = result.getOrElseWith((error) => {
+```typescript title="get-or-else-with.ts"
+const user = result.getOrElseWith((error) => {
   logger.warn(error);
   return createGuest();
-});`}
-/>
+});
+```
 
 ### `unwrapErr`
 
@@ -126,12 +115,10 @@ Returns the contained error if the result is a failure. Throws the contained dat
 
 Converts the `Result` back into a standard Promise. Resolves with the data on success, or rejects with the error on failure.
 
-<CodeBlock
-  filename="promise-conversion.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => 42);
-const value = await result.toPromise();`}
-/>
+```typescript title="promise-conversion.ts"
+const result = catchErrorSync(() => 42);
+const value = await result.toPromise();
+```
 
 ## Props
 

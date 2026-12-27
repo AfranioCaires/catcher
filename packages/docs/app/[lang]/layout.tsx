@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { RootProvider } from 'fumadocs-ui/provider/next'
 import { GeistSans } from 'geist/font/sans'
 
+import 'ancolia-mono/index.css'
 import '@/styles/globals.css'
 import '@/styles/syntax-highlight.css'
 import type { Metadata } from 'next'

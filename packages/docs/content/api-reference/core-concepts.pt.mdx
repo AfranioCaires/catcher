@@ -14,37 +14,33 @@ O objeto Result retornado pela biblioteca implementa tanto propriedades de objet
 
 Esta abordagem imita o estilo de tratamento de erros encontrado em linguagens como Go.
 
-<CodeBlock
-  filename="tuple-usage.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="tuple-usage.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 const [error, data] = catchErrorSync(() => JSON.parse('{"valid": true}'));
 
 if (error) {
-throw new Error('Parse failed');
+  throw new Error('Parse failed');
 }
 
-console.log(data.valid);`}
-/>
+console.log(data.valid);
+```
 
 ### API de Objeto
 
 Esta abordagem usa métodos fluentes para verificar o status e recuperar valores.
 
-<CodeBlock
-  filename="object-api.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="object-api.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 const result = catchErrorSync(() => JSON.parse('{"valid": true}'));
 
 if (result.isOk()) {
-console.log(result.data.valid);
+  console.log(result.data.valid);
 } else {
-console.error(result.error);
-}`}
-/>
+  console.error(result.error);
+}
+```
 
 ## Métodos Fluentes
 
@@ -54,20 +50,16 @@ Ao usar a API de Objeto, vários métodos auxiliares estão disponíveis no obje
 
 Retorna os dados em caso de sucesso, ou um valor de fallback fornecido caso a operação tenha falhado.
 
-<CodeBlock
-  filename="recovery.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => JSON.parse('invalid'));
-const parsedData = result.getOrElse({ default: true });`}
-/>
+```typescript title="recovery.ts"
+const result = catchErrorSync(() => JSON.parse('invalid'));
+const parsedData = result.getOrElse({ default: true });
+```
 
 ### `unwrap`
 
 Retorna os dados em caso de sucesso, mas lança o erro encapsulado se a operação tiver falhado.
 
-<CodeBlock
-  filename="unwrap.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => JSON.parse('{"valid": true}'));
-const data = result.unwrap();`}
-/>
+```typescript title="unwrap.ts"
+const result = catchErrorSync(() => JSON.parse('{"valid": true}'));
+const data = result.unwrap();
+```

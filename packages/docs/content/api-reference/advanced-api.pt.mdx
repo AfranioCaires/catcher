@@ -13,29 +13,27 @@ O objeto `Result` fornece uma API fluente e rica fortemente inspirada em program
 
 Transforma os dados de sucesso usando uma função fornecida. Se o resultado for um erro, ele ignora a função e retorna o erro como está.
 
-<CodeBlock
-  filename="map-usage.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="map-usage.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 const result = catchErrorSync(() => JSON.parse('{"count": 5}'));
 
-const doubled = result.map(data => data.count * 2);
+const doubled = result.map((data) => data.count * 2);
 
-console.log(doubled.unwrap()); `}
-/>
+console.log(doubled.unwrap());
+```
 
 ### `mapErr`
 
 Transforma o erro usando uma função fornecida. Se o resultado for um sucesso, ele retorna o sucesso como está.
 
-<CodeBlock
-  filename="error-mapping.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => { throw new Error('Não encontrado') });
+```typescript title="error-mapping.ts"
+const result = catchErrorSync(() => {
+  throw new Error('Não encontrado');
+});
 
-const customErrorResult = result.mapErr(err => new CustomError(err.message));`}
-/>
+const customErrorResult = result.mapErr((err) => new CustomError(err.message));
+```
 
 ## Métodos de Encadeamento
 
@@ -43,25 +41,23 @@ const customErrorResult = result.mapErr(err => new CustomError(err.message));`}
 
 Encadeia outra operação que também retorna um `Result`. Se a primeira operação falhar, a operação encadeada é ignorada. Ambos `andThen` e `flatMap` são aliases idênticos.
 
-<CodeBlock
-  filename="chaining.ts"
-  language="typescript"
-  code={`const processData = (raw: string) => {
-    return catchErrorSync(() => JSON.parse(raw))
-        .andThen(parsed => catchErrorSync(() => validateSchema(parsed)));
-};`}
-/>
+```typescript title="chaining.ts"
+const processData = (raw: string) => {
+  return catchErrorSync(() => JSON.parse(raw)).andThen((parsed) =>
+    catchErrorSync(() => validateSchema(parsed)),
+  );
+};
+```
 
 ### `orElse`
 
 Recupera-se de um erro retornando um novo `Result`. Se o resultado original for um sucesso, ele ignora a função e retorna o sucesso como está.
 
-<CodeBlock
-  filename="recovery.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => fetchFromCache())
-    .orElse(() => catchErrorSync(() => fetchFromDatabase()));`}
-/>
+```typescript title="recovery.ts"
+const result = catchErrorSync(() => fetchFromCache()).orElse(() =>
+  catchErrorSync(() => fetchFromDatabase()),
+);
+```
 
 ## Métodos de Side-Effect
 
@@ -69,24 +65,21 @@ Recupera-se de um erro retornando um novo `Result`. Se o resultado original for 
 
 Executa um efeito colateral (como um log) se o resultado for um sucesso. Ele não modifica o `Result` e o retorna inalterado, permitindo continuar o encadeamento.
 
-<CodeBlock
-  filename="side-effects.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => computeValue())
-    .tap(data => console.log('Computado com sucesso:', data))
-    .map(data => data * 2);`}
-/>
+```typescript title="side-effects.ts"
+const result = catchErrorSync(() => computeValue())
+  .tap((data) => console.log('Computado com sucesso:', data))
+  .map((data) => data * 2);
+```
 
 ### `tapErr`
 
 Executa um efeito colateral se o resultado for um erro.
 
-<CodeBlock
-  filename="error-logging.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => riskyOperation())
-    .tapErr(err => console.error('Operação falhou:', err.message));`}
-/>
+```typescript title="error-logging.ts"
+const result = catchErrorSync(() => riskyOperation()).tapErr((err) =>
+  console.error('Operação falhou:', err.message),
+);
+```
 
 ## Métodos Utilitários
 
@@ -94,29 +87,25 @@ Executa um efeito colateral se o resultado for um erro.
 
 Trata os dois estados e retorna o valor do handler executado. O TypeScript exige os dois handlers.
 
-<CodeBlock
-  filename="match.ts"
-  language="typescript"
-  code={`import { catchError } from '@catcherjs/core';
+```typescript title="match.ts"
+import { catchError } from '@catcherjs/core';
 
 const message = (await catchError(fetchUser(1))).match({
   ok: (user) => user.name,
-  err: (error) => error.message
-});`}
-/>
+  err: (error) => error.message,
+});
+```
 
 ### `getOrElseWith`
 
 Calcula um valor alternativo a partir do erro, somente em caso de falha. Use `getOrElse` quando o valor alternativo já estiver disponível.
 
-<CodeBlock
-  filename="get-or-else-with.ts"
-  language="typescript"
-  code={`const user = result.getOrElseWith((error) => {
+```typescript title="get-or-else-with.ts"
+const user = result.getOrElseWith((error) => {
   logger.warn(error);
   return createGuest();
-});`}
-/>
+});
+```
 
 ### `unwrapErr`
 
@@ -126,12 +115,10 @@ Retorna o erro contido se o resultado for uma falha. Lança os dados contidos se
 
 Converte o `Result` de volta para uma Promise padrão. Resolve com os dados em caso de sucesso, ou rejeita com o erro em caso de falha.
 
-<CodeBlock
-  filename="promise-conversion.ts"
-  language="typescript"
-  code={`const result = catchErrorSync(() => 42);
-const value = await result.toPromise();`}
-/>
+```typescript title="promise-conversion.ts"
+const result = catchErrorSync(() => 42);
+const value = await result.toPromise();
+```
 
 ## Props
 

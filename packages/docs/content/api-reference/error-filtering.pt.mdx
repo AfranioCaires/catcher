@@ -9,31 +9,25 @@ description: Capture erros específicos e deixe os outros quebrarem a aplicaçã
 
 Você pode fornecer um array de classes Error para filtrar quais erros são capturados. Para `catchError`, `catchErrorSync` e APIs de generators, passe o array como segundo argumento. Para `catchErrorAll` e `catchErrorAllSync`, os filtros são especificados por entrada dentro de tuplas ou objetos de configuração. Se o erro lançado for uma instância de qualquer classe no array de filtros, ele será capturado e sua união de tipos será inferida. Caso contrário, ele será lançado novamente.
 
-<CodeBlock
-  filename="error-filter.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="error-filter.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 class DatabaseError extends Error {
-name = 'DatabaseError';
+  name = 'DatabaseError';
 }
 
 class ValidationError extends Error {
-name = 'ValidationError';
+  name = 'ValidationError';
 }
 
 function processUserData() {
-const result = catchErrorSync(
-() => {
-throw new DatabaseError('Connection failed');
-},
-[ValidationError]
-);
+  const result = catchErrorSync(() => {
+    throw new DatabaseError('Connection failed');
+  }, [ValidationError]);
 
-    return result;
-
-}`}
-/>
+  return result;
+}
+```
 
 ## Exceções Não Capturadas
 
@@ -43,36 +37,34 @@ No exemplo acima, o `DatabaseError` não está na lista de filtros `[ValidationE
 
 Você pode passar várias classes para lidar com diferentes modos de falha esperados simultaneamente.
 
-<CodeBlock
-  filename="combined-filters.ts"
-  language="typescript"
-  code={`import { catchErrorSync } from '@catcherjs/core';
+```typescript title="combined-filters.ts"
+import { catchErrorSync } from '@catcherjs/core';
 
 const result = catchErrorSync(
-() => performComplexTask(),
-[ValidationError, DatabaseError, NetworkError]
+  () => performComplexTask(),
+  [ValidationError, DatabaseError, NetworkError],
 );
 
 if (result.isErr()) {
-console.log(result.error.name);
-}`}
-/>
+  console.log(result.error.name);
+}
+```
 
 ## Valores que Não São Erros
 
 O JavaScript pode lançar qualquer valor. Antes de aplicar os filtros, o Catcher envolve valores que não são `Error` em um `UnknownError`, com o valor original em `cause`. Assim, `[Error]` captura tudo e `[UnknownError]` seleciona apenas esses valores. Quando um valor não é selecionado, o original é relançado sem alteração.
 
-<CodeBlock
-  filename="unknown-error.ts"
-  language="typescript"
-  code={`import { catchErrorSync, UnknownError } from '@catcherjs/core';
+```typescript title="unknown-error.ts"
+import { catchErrorSync, UnknownError } from '@catcherjs/core';
 
-const [error] = catchErrorSync(() => { throw 'legacy failure' });
+const [error] = catchErrorSync(() => {
+  throw 'legacy failure';
+});
 
 if (error instanceof UnknownError) {
-console.log(error.message, error.cause);
-}`}
-/>
+  console.log(error.message, error.cause);
+}
+```
 
 ## Props
 

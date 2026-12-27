@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'packages/docs/**'
+      - 'skills/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
   pull_request:
     branches: [main]
     paths:
       - 'packages/docs/**'
+      - 'skills/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
 

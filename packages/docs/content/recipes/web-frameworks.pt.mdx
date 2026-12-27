@@ -11,22 +11,18 @@ A maioria dos frameworks web depende do lançamento de exceções para sinalizar
 
 Use o padrão de captura nomeada (desestruturação de tupla) combinado com a filtragem de erros para capturar apenas o `NotFoundError`. Isso mantém sua lógica focada estritamente nos modos de falha esperados.
 
-<CodeBlock
-    filename="server.ts"
-    language="typescript"
-    code={`app.get("/users/:id", async (req, res) => {
-    const [error, user] = await catchError(
-        userService.findById(req.params.id),
-        [NotFoundError]
-    );
+```typescript title="server.ts"
+app.get('/users/:id', async (req, res) => {
+  const [error, user] = await catchError(userService.findById(req.params.id), [
+    NotFoundError,
+  ]);
 
-    if (error) {
-        return res.status(404).json({ error: error.message });
-    }
+  if (error) {
+    return res.status(404).json({ error: error.message });
+  }
 
-    return res.status(200).json(user);
-
-});`}
-/>
+  return res.status(200).json(user);
+});
+```
 
 Ao fornecer um array de classes de erro como o segundo argumento, você garante que apenas esses tipos específicos sejam capturados. Qualquer outra exceção ainda será lançada normalmente.

@@ -16,19 +16,19 @@ export const Hero = () => {
 
   const content = {
     en: {
-      badge: 'Version 1.0 is here',
+      badge: 'Version 2.0 is here',
       heading: 'Catcher',
       subheading: 'Standardized error handling for TypeScript inspired by Go and Rust.',
       button: 'Explore Docs',
     },
     pt: {
-      badge: 'Versão 1.0 disponível',
+      badge: 'Versão 2.0 disponível',
       heading: 'Catcher',
       subheading: 'Tratamento de erros padronizado para TypeScript inspirado em Go e Rust.',
       button: 'Explorar Docs',
     },
   }[lang as 'en' | 'pt'] || {
-    badge: 'Version 1.0 is here',
+    badge: 'Version 2.0 is here',
     heading: 'Catcher',
     subheading: 'Standardized error handling for TypeScript inspired by Go and Rust.',
     button: 'Explore Docs',

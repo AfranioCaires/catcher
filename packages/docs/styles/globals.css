@@ -11,6 +11,10 @@
 @layer components;
 @layer utilities;
 
+@theme static {
+  --font-mono: 'Ancolia Mono', ui-monospace, monospace;
+}
+
 @theme inline {
   --radius: 0.563rem;
   --radius-lg: 1.2rem;
