@@ -99,6 +99,8 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 }
 ```
 
+`catchAsyncGenerator` also accepts any `AsyncIterable`, such as `response.body`.
+
 ---
 
 ## 4. Checking and Extracting the Result
@@ -172,6 +174,12 @@ const results = await catchErrorAll([
     handler: (e) => [],
   },
 ]);
+```
+
+Limit how many run at once by passing functions and `concurrency`:
+
+```ts
+const sent = await catchErrorAll(emails.map((email) => () => sendEmail(email)), { concurrency: 5 });
 ```
 
 ### catchErrorAllSync - multiple synchronous functions

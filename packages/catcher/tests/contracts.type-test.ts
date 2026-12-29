@@ -191,6 +191,25 @@ async function assertPartitionContracts(users: Result<{ id: number }, CustomErro
   expectTypeOf(literal.err).toEqualTypeOf<string[]>()
 }
 
+async function assertStreamContracts(response: Response, chunks: AsyncIterable<string>) {
+  for await (const result of catchAsyncGenerator(response.body!, [CustomError])) {
+    if (result.isOk()) expectTypeOf(result.data).toEqualTypeOf<Uint8Array<ArrayBuffer>>()
+    else expectTypeOf(result.error).toEqualTypeOf<CustomError>()
+  }
+  for await (const result of catchAsyncGenerator(() => chunks)) {
+    if (result.isOk()) expectTypeOf(result.data).toEqualTypeOf<string>()
+    else expectTypeOf(result.error).toEqualTypeOf<Error>()
+  }
+}
+
+async function assertConcurrencyContracts() {
+  const [one, two] = await catchErrorAll([() => 1, [() => 'two', [CustomError]]], {
+    concurrency: 1,
+  })
+  if (one.isOk()) expectTypeOf(one.data).toEqualTypeOf<number>()
+  if (two.isErr()) expectTypeOf(two.error).toEqualTypeOf<CustomError>()
+}
+
 function assertAbstractFilterContracts() {
   abstract class DomainError extends Error {
     abstract readonly code: string
@@ -277,3 +296,5 @@ void assertMatchAndAsyncThrowableContracts
 void assertAbortSignalContracts
 void assertPartitionContracts
 void assertAbstractFilterContracts
+void assertStreamContracts
+void assertConcurrencyContracts

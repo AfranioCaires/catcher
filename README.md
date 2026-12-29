@@ -34,8 +34,8 @@ which you can destructure as in Go or chain as in Rust.
 | **Typed errors** | Choose which error classes to catch; the others are thrown again |
 | **Always an `Error`** | A thrown string, object or `null` arrives as an `UnknownError`, with the original value in `cause` |
 | **Timeouts that cancel** | An `AbortSignal` stops the operation when the time runs out |
-| **Batches** | Run many operations and get one typed `Result` for each |
-| **Generators** | Read sync and async streams one `Result` at a time |
+| **Batches** | Run many operations, with a concurrency limit, and get one typed `Result` for each |
+| **Streams** | Read a generator or a `ReadableStream` one `Result` at a time |
 | **Small** | No dependencies, about 2 kB compressed |
 
 ## Install
@@ -95,13 +95,27 @@ if (error instanceof TimeoutError) {
 }
 ```
 
-**Run many at once.** One failure does not stop the others:
+**Run many at once.** One failure does not stop the others, and `concurrency` limits how many run together:
 
 ```ts
 import { catchErrorAll, partition } from '@catcherjs/core'
 
-const results = await catchErrorAll(emails.map((email) => () => send(email)))
+const results = await catchErrorAll(
+  emails.map((email) => () => send(email)),
+  { concurrency: 5 },
+)
 const { ok: sent, err: failed } = partition(results)
+```
+
+**Read a stream.** The chunks that arrived before a failure are kept:
+
+```ts
+import { catchAsyncGenerator } from '@catcherjs/core'
+
+for await (const chunk of catchAsyncGenerator(response.body!)) {
+  if (chunk.isErr()) break
+  write(chunk.data)
+}
 ```
 
 ## API
@@ -112,7 +126,7 @@ const { ok: sent, err: failed } = partition(results)
 | `catchErrorSync` | The same, for synchronous code |
 | `catchErrorWithTimeout` | Adds a time limit and an `AbortSignal` |
 | `catchErrorAll`, `catchErrorAllSync` | Run many operations, one `Result` for each |
-| `catchGenerator`, `catchAsyncGenerator` | Turn each value of a generator into a `Result` |
+| `catchGenerator`, `catchAsyncGenerator` | Turn each value of a generator or stream into a `Result` |
 | `combine`, `combineAll` | Join many Results into one, with the first error or all of them |
 | `partition` | Separates successes from failures |
 | `fromNullable`, `fromThrowable`, `fromAsyncThrowable`, `fromPromise` | Adapt existing values and functions |

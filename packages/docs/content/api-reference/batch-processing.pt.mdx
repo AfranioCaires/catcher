@@ -31,6 +31,21 @@ async function processTasks() {
 }
 ```
 
+### Limitando a Concorrência
+
+Por padrão, todas as operações começam ao mesmo tempo. Use `concurrency` para respeitar os limites de uma API ou de um banco de dados. Os resultados mantêm a ordem das entradas, e cada `timeoutMs` conta a partir do início da sua própria operação.
+
+```typescript title="batch-concurrency.ts"
+import { catchErrorAll } from '@catcherjs/core';
+
+const results = await catchErrorAll(
+  emails.map((email) => () => sendEmail(email)),
+  { concurrency: 5 },
+);
+```
+
+Passe funções, não Promises: uma Promise já começou, então ela roda fora do limite. Se um erro fora de `errorsToCatch` rejeitar o batch, as operações que ainda esperam não são iniciadas.
+
 ### Batch Síncrono
 
 Use `catchErrorAllSync` para um array de funções síncronas. Ele as executa sequencialmente e retorna um array de objetos Result.
@@ -85,6 +100,11 @@ if (user.isOk()) console.log(user.data?.name);
       type: 'CatchErrorAllInput[]',
       required: true,
       description: 'Um array de Promises, tuplas ou objetos de configuração.',
+    },
+    {
+      prop: 'options',
+      type: '{ concurrency?: number }',
+      description: 'Opções do batch. `concurrency` é um inteiro positivo; o padrão é sem limite.',
     },
     {
       prop: 'returns',
