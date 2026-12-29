@@ -51,6 +51,26 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 }
 ```
 
+## Streams
+
+`catchAsyncGenerator` also accepts any `AsyncIterable`, such as a `ReadableStream`, a Node.js stream or the response of an AI SDK. Values that arrived before a failure are kept, and stopping early cancels the stream.
+
+```typescript title="response-stream.ts"
+import { catchAsyncGenerator } from '@catcherjs/core';
+
+const response = await fetch('https://api.example.com/events');
+const decoder = new TextDecoder();
+
+for await (const chunk of catchAsyncGenerator(response.body!)) {
+  if (chunk.isErr()) {
+    console.error('The stream was interrupted', chunk.error);
+    break;
+  }
+
+  process.stdout.write(decoder.decode(chunk.data, { stream: true }));
+}
+```
+
 ## Iteration Semantics
 
 - Values remain lazy and are wrapped in `ok` only when requested.
@@ -103,10 +123,10 @@ if (cleanupError) console.error('Could not close the source', cleanupError);
 <PropTable
   data={[
     {
-      prop: 'generatorOrFactory',
-      type: 'AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>)',
+      prop: 'source',
+      type: 'AsyncGenerator<Y, R, N> | AsyncIterable<Y> | (() => AsyncGenerator<Y, R, N> | AsyncIterable<Y>)',
       required: true,
-      description: 'The asynchronous generator instance or lazy factory to wrap.',
+      description: 'The asynchronous generator, stream or lazy factory to wrap.',
     },
     {
       prop: 'errorsToCatch',

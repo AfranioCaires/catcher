@@ -1,6 +1,6 @@
 {
   "name": "@catcherjs/core",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A TypeScript utility for clean error handling using a Result pattern.",
   "keywords": [
     "async",

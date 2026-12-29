@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
+### Added
+
+- **Streams**: `catchAsyncGenerator` accepts any `AsyncIterable`, such as the `ReadableStream` in `response.body`. Stopping early cancels the stream.
+- **Batch Concurrency**: `catchErrorAll(inputs, { concurrency: 5 })` limits how many operations run at the same time. The default is still no limit.
+
+### Changed
+
+- **Build**: The package is now built with tsdown. File names and exports are the same.
+
 ## [2.0.0] - 2026-12-27
 
 ### Breaking

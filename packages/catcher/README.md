@@ -108,7 +108,7 @@ for (const result of catchGenerator(readRows, [RowError, TypeError])) {
 
 #### catchAsyncGenerator(generatorOrFactory, errorsToCatch?)
 
-Provides the same lazy Result stream for `AsyncGenerator` sources.
+Provides the same lazy Result stream for `AsyncGenerator` sources and any other `AsyncIterable`, such as `response.body`.
 
 ```typescript
 import { catchAsyncGenerator } from '@catcherjs/core'
@@ -124,6 +124,19 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 ```
 
 Both wrappers preserve values sent through `.next()`, expose a successful final `return` as `ok(...)` to manual iterator consumers, and close the source when iteration stops early. If the source throws in `finally` after an early stop, that error is thrown to the consumer.
+
+### Batch Operations
+
+#### catchErrorAll(inputs, options?)
+
+Runs many operations and returns one Result for each. Pass functions and `concurrency` to limit how many run at the same time.
+
+```typescript
+const results = await catchErrorAll(
+  emails.map((email) => () => sendEmail(email)),
+  { concurrency: 5 },
+)
+```
 
 ### Sync Operations
 

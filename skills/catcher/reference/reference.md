@@ -70,6 +70,12 @@ function catchAsyncGenerator<Y, R, N>(
   source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>),
 ): AsyncGenerator<Result<Y, Error>, Result<R, Error> | undefined, N>;
 
+// Any AsyncIterable works too, such as response.body
+function catchAsyncGenerator<Y>(
+  source: AsyncIterable<Y> | (() => AsyncIterable<Y>),
+  errorsToCatch?: readonly ErrorClass[],
+): AsyncGenerator<Result<Y, Error>, Result<unknown, Error> | undefined, unknown>;
+
 function catchAsyncGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
   source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>),
   errorsToCatch: C,
@@ -94,6 +100,7 @@ type CatchErrorAllInput<T> =
 
 function catchErrorAll<const T extends readonly CatchErrorAllInput<any>[]>(
   inputs: T,
+  options?: { concurrency?: number }, // pass functions: a started Promise runs outside the limit
 ): Promise<{ -readonly [K in keyof T]: Result<InferInput<T[K]> | Awaited<InferFallback<T[K]>>, InferBatchError<T[K]>> }>;
 ```
 
