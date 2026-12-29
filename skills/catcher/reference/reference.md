@@ -16,29 +16,29 @@ class TimeoutError extends Error {} // returned by catchErrorWithTimeout
 ## catchError
 
 ```ts
-async function catchError<T>(
+function catchError<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
-): Promise<Result<T, Error>>;
+): ResultPromise<T, Error>;
 
-async function catchError<T, const C extends readonly ErrorClass[]>(
+function catchError<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C>>>;
+): ResultPromise<T, CaughtError<C>>;
 ```
 
 ## catchErrorWithTimeout
 
 ```ts
-async function catchErrorWithTimeout<T>(
+function catchErrorWithTimeout<T>(
   promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
   timeoutMs: number,
-): Promise<Result<T, Error>>;
+): ResultPromise<T, Error>;
 
-async function catchErrorWithTimeout<T, const C extends readonly ErrorClass[]>(
+function catchErrorWithTimeout<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | ((signal: AbortSignal) => T | Promise<T>),
   timeoutMs: number,
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C> | TimeoutError>>;
+): ResultPromise<T, CaughtError<C> | TimeoutError>;
 ```
 
 ## catchErrorSync
@@ -167,25 +167,25 @@ function fromThrowable<T, Args extends any[], const C extends readonly ErrorClas
 ```ts
 function fromAsyncThrowable<T, Args extends any[]>(
   fn: (...args: Args) => T | Promise<T>,
-): (...args: Args) => Promise<Result<T, Error>>;
+): (...args: Args) => ResultPromise<T, Error>;
 
 function fromAsyncThrowable<T, Args extends any[], const C extends readonly ErrorClass[]>(
   fn: (...args: Args) => T | Promise<T>,
   errorsToCatch: C,
-): (...args: Args) => Promise<Result<T, CaughtError<C>>>;
+): (...args: Args) => ResultPromise<T, CaughtError<C>>;
 ```
 
 ## fromPromise
 
 ```ts
-async function fromPromise<T>(
+function fromPromise<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
-): Promise<Result<T, Error>>;
+): ResultPromise<T, Error>;
 
-async function fromPromise<T, const C extends readonly ErrorClass[]>(
+function fromPromise<T, const C extends readonly ErrorClass[]>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C>>>;
+): ResultPromise<T, CaughtError<C>>;
 ```
 
 ## ok / err
@@ -214,5 +214,25 @@ interface ResultMethods<T, E> {
   tap(fn: (data: T) => void): Result<T, E>;
   tapErr(fn: (error: E) => void): Result<T, E>;
   toPromise(): Promise<T>;
+}
+```
+
+## ResultPromise (returned by the async catchers)
+
+```ts
+// A regular Promise of a Result, with chaining. Async callbacks are awaited.
+class ResultPromise<T, E = Error> extends Promise<Result<T, E>> {
+  static from<T, E>(result: Result<T, E> | PromiseLike<Result<T, E>>): ResultPromise<T, E>;
+  map<U>(fn: (data: T) => U): ResultPromise<Awaited<U>, E>;
+  mapErr<F>(fn: (error: E) => F): ResultPromise<T, Awaited<F>>;
+  andThen<U, F>(fn: (data: T) => Result<U, F> | PromiseLike<Result<U, F>>): ResultPromise<U, E | F>;
+  flatMap: same as andThen;
+  orElse<U, F>(fn: (error: E) => Result<U, F> | PromiseLike<Result<U, F>>): ResultPromise<T | U, F>;
+  tap(fn: (data: T) => unknown): ResultPromise<T, E>;
+  tapErr(fn: (error: E) => unknown): ResultPromise<T, E>;
+  match<A, B>(handlers: { ok: (data: T) => A; err: (error: E) => B }): Promise<Awaited<A> | Awaited<B>>;
+  getOrElse<D>(defaultValue: D): Promise<T | D>;
+  getOrElseWith<D>(fn: (error: E) => D): Promise<T | Awaited<D>>;
+  unwrap(): Promise<T>;
 }
 ```

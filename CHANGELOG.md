@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Async Chaining**: `catchError`, `catchErrorWithTimeout`, `fromPromise` and functions made with `fromAsyncThrowable` return a `ResultPromise`: a regular Promise that also has `map`, `andThen`, `tap`, `match` and the other methods of a Result. Async callbacks are awaited. `ResultPromise.from` adds them to your own `Promise<Result>`.
+
 ## [2.1.0] - 2026-12-28
 
 ### Added

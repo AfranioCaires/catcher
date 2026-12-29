@@ -81,6 +81,35 @@ const result = catchErrorSync(() => riskyOperation()).tapErr((err) =>
 );
 ```
 
+## Async Chaining
+
+`catchError`, `catchErrorWithTimeout`, `fromPromise` and functions made with `fromAsyncThrowable` return a `ResultPromise`. It is a regular Promise that also has these methods, so you can chain steps before `await`. Each step waits for the previous one and for its own callback.
+
+```typescript title="async-chaining.ts"
+import { catchError } from '@catcherjs/core';
+
+const message = await catchError(fetchUser(1))
+  .map((user) => user.name)
+  .andThen((name) => catchError(sendWelcome(name)))
+  .tap(() => saveLog('welcome sent'))
+  .match({
+    ok: () => 'Welcome sent',
+    err: (error) => `Could not send: ${error.message}`,
+  });
+```
+
+A callback that throws is not captured: it rejects the Promise, as it would throw in a `Result`. This also applies to side effects in `tap`. If a step may fail, use `andThen` and return `catchError(...)`.
+
+To chain from your own function that returns a `Promise<Result>`, use `ResultPromise.from`.
+
+```typescript title="result-promise-from.ts"
+import { ResultPromise } from '@catcherjs/core';
+
+const name = await ResultPromise.from(findUser(1))
+  .map((user) => user.name)
+  .getOrElse('Guest');
+```
+
 ## Utility Methods
 
 ### `match`
