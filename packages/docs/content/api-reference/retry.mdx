@@ -1,0 +1,93 @@
+---
+title: Retry
+description: Run an operation again when it fails.
+---
+
+Use `retry` for failures that pass on their own, such as a network error or a busy service. It returns the first success, or the error of the last attempt.
+
+```typescript title="retry.ts"
+import { retry } from '@catcherjs/core';
+
+const result = await retry(() => fetchUser(1), {
+  attempts: 5,
+  delayMs: 200,
+  errorsToCatch: [NetworkError],
+});
+```
+
+By default it makes 3 attempts. A numeric `delayMs` doubles after each failure, up to 30 seconds, and varies so that many clients do not retry at the same moment. Pass a function to choose the exact wait, for example from a `Retry-After` header.
+
+## When It Is Safe
+
+Only retry operations that can be repeated. A request that timed out may have been completed by the server, so repeating a payment can charge twice. Send an idempotency key if the service supports one.
+
+## With a Timeout
+
+The operation must throw or reject to be tried again. A returned `Result` counts as a success, so call `unwrap()` on it.
+
+```typescript title="retry-timeout.ts"
+import { catchErrorWithTimeout, retry, TimeoutError } from '@catcherjs/core';
+
+const result = await retry(
+  () => catchErrorWithTimeout((signal) => fetch(url, { signal }), 3000).unwrap(),
+  { errorsToCatch: [TimeoutError, TypeError] },
+);
+```
+
+## Cancelling
+
+Pass a `signal` to stop. No new attempt starts, and the result is a `CancelledError` with the reason in `cause`. The operation receives the same signal, so it can stop too.
+
+```typescript title="retry-cancel.ts"
+import { CancelledError, retry } from '@catcherjs/core';
+
+const controller = new AbortController();
+
+const [error] = await retry(({ signal }) => fetch(url, { signal }), {
+  signal: controller.signal,
+});
+
+if (error instanceof CancelledError) console.log('Cancelled');
+```
+
+If the operation succeeds after the signal is aborted, you get the success, because its effects already happened.
+
+## Props
+
+### retry
+
+<PropTable
+  data={[
+    {
+      prop: 'fn',
+      type: '({ attempt, signal }) => T | Promise<T>',
+      required: true,
+      description: 'The operation. `attempt` starts at 1.',
+    },
+    {
+      prop: 'attempts',
+      type: 'number',
+      description: 'Total number of attempts, including the first. The default is 3.',
+    },
+    {
+      prop: 'delayMs',
+      type: 'number | ((error, attempt) => number)',
+      description: 'Wait before the next attempt. The default is 200.',
+    },
+    {
+      prop: 'shouldRetry',
+      type: '(error, attempt) => boolean',
+      description: 'Return `false` to stop and keep the error.',
+    },
+    {
+      prop: 'errorsToCatch',
+      type: 'ErrorClass[]',
+      description: 'Error classes to retry. Other errors are thrown at once.',
+    },
+    {
+      prop: 'signal',
+      type: 'AbortSignal',
+      description: 'Stops waiting and prevents new attempts.',
+    },
+  ]}
+/>

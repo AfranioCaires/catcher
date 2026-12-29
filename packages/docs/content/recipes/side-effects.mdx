@@ -1,0 +1,42 @@
+---
+title: Side Effects
+description: Send, charge and save without losing track of failures.
+---
+
+## The Problem
+
+Sending an email or charging a card changes something outside your code. If a later step fails, the effect has already happened, and a failure in a minor effect should not hide that the main one worked.
+
+## Effects That May Fail
+
+Put the operation that matters first, and run the others in `tap`. Wrap each one in `catchError`, so a receipt that is not sent does not turn a created order into a failure.
+
+```typescript title="after-success.ts"
+const order = await catchError(createOrder(cart))
+  .tap((created) => catchError(sendReceipt(created)).tapErr(reportError));
+```
+
+## Undoing an Effect
+
+When a later step fails, undo the earlier one in `tapErr`. The original error is kept. The undo can fail too, so retry it and tell someone if it still fails.
+
+```typescript title="undo.ts"
+const order = await catchError(chargeCard(cart)).andThen((charge) =>
+  catchError(createOrder(cart, charge)).tapErr(() =>
+    retry(() => refund(charge)).tapErr(alertTeam),
+  ),
+);
+```
+
+This does not survive a crash between the steps. If that matters, as with payments, record the pending work in a database or use a workflow engine.
+
+## Many Effects
+
+Pass functions with `concurrency` to respect the limits of a service. Each result tells you which effects happened.
+
+```typescript title="limited-effects.ts"
+const results = await catchErrorAll(
+  customers.map((customer) => () => sendInvoice(customer)),
+  { concurrency: 5 },
+);
+```

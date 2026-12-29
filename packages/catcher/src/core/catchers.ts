@@ -1,6 +1,7 @@
 import { captureError } from './error-filter'
 import { err, ok } from './factories'
 import { ResultPromise } from './result-promise'
+import { MAX_TIMER_DELAY } from './timer'
 import { CaughtError, ErrorConstructors, Result } from './types'
 
 /**
@@ -53,9 +54,6 @@ async function settle<T>(
 export class TimeoutError extends Error {
   override readonly name = 'TimeoutError'
 }
-
-/** Largest delay supported by `setTimeout`; anything above it would fire almost immediately. */
-const MAX_TIMER_DELAY = 2 ** 31 - 1
 
 /**
  * Execute an operation with a timeout and return its outcome wrapped in a `Result`.

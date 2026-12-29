@@ -125,6 +125,22 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 
 Both wrappers preserve values sent through `.next()`, expose a successful final `return` as `ok(...)` to manual iterator consumers, and close the source when iteration stops early. If the source throws in `finally` after an early stop, that error is thrown to the consumer.
 
+#### mapStream(source, fn, errorsToCatch?)
+
+Processes a stream item by item and yields one Result for each. An item that fails does not stop the others. If the stream itself fails, the last value is a `StreamError`.
+
+### Retry
+
+#### retry(fn, options?)
+
+Runs an operation again when it fails, waiting longer after each failure. Only use it for operations that are safe to repeat.
+
+```typescript
+const result = await retry(() => fetchUser(1), { attempts: 5, delayMs: 200 })
+```
+
+Options: `attempts`, `delayMs`, `shouldRetry`, `errorsToCatch` and `signal`.
+
 ### Batch Operations
 
 #### catchErrorAll(inputs, options?)

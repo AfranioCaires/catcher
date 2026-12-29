@@ -34,6 +34,7 @@ which you can destructure as in Go or chain as in Rust.
 | **Typed errors** | Choose which error classes to catch; the others are thrown again |
 | **Always an `Error`** | A thrown string, object or `null` arrives as an `UnknownError`, with the original value in `cause` |
 | **Timeouts that cancel** | An `AbortSignal` stops the operation when the time runs out |
+| **Retries** | Growing waits, filters and cancellation |
 | **Batches** | Run many operations, with a concurrency limit, and get one typed `Result` for each |
 | **Streams** | Read a generator or a `ReadableStream` one `Result` at a time |
 | **Small** | No dependencies, about 2 kB compressed |
@@ -99,6 +100,14 @@ if (error instanceof TimeoutError) {
 }
 ```
 
+**Try again.** The wait grows after each failure:
+
+```ts
+import { retry } from '@catcherjs/core'
+
+const result = await retry(() => fetchUser(id), { attempts: 5, delayMs: 200 })
+```
+
 **Run many at once.** One failure does not stop the others, and `concurrency` limits how many run together:
 
 ```ts
@@ -129,8 +138,10 @@ for await (const chunk of catchAsyncGenerator(response.body!)) {
 | `catchError` | Runs a Promise or a function and returns a `Result` |
 | `catchErrorSync` | The same, for synchronous code |
 | `catchErrorWithTimeout` | Adds a time limit and an `AbortSignal` |
+| `retry` | Runs an operation again when it fails |
 | `catchErrorAll`, `catchErrorAllSync` | Run many operations, one `Result` for each |
 | `catchGenerator`, `catchAsyncGenerator` | Turn each value of a generator or stream into a `Result` |
+| `mapStream` | Processes every item of a stream, one `Result` for each |
 | `combine`, `combineAll` | Join many Results into one, with the first error or all of them |
 | `partition` | Separates successes from failures |
 | `fromNullable`, `fromThrowable`, `fromAsyncThrowable`, `fromPromise` | Adapt existing values and functions |
