@@ -166,7 +166,7 @@ const [error, data] = catchErrorSync(() => JSON.parse(rawJson))
 
 ### Error Types and Filters
 
-Without `errorsToCatch`, the error type is `Error`. JavaScript can throw any value, so anything that is not an `Error` is wrapped in an exported `UnknownError`, with the original value in `cause`. This makes `if (error)` safe even for `throw null`. With a constructor array, Catcher infers the selected class union and re-throws non-matching failures.
+Without `errorsToCatch`, the error type is `Error`. JavaScript can throw any value, so anything that is not an `Error` is wrapped in an exported `UnknownError`, with the original value in `cause`. This makes `if (error)` safe even for `throw null`. After `mapErr` or with your own `err(value)`, the error can be empty, such as `''` or `0`, so check `isErr()` instead. With a constructor array, Catcher infers the selected class union and re-throws non-matching failures.
 
 ```typescript
 const result = await catchError(loadUser, [NetworkError, ValidationError])
