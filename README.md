@@ -78,6 +78,8 @@ const message = await catchError(fetchUser(id))
   })
 ```
 
+A caught error is always an `Error`, so `if (error)` is safe. After `mapErr` or with your own `err(value)`, the error can be empty, such as `''` or `0`. In that case, check `result.isErr()`.
+
 **Catch only what you expect.** Anything else is still thrown:
 
 ```ts
