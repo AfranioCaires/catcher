@@ -42,13 +42,14 @@ export interface CatchErrorAllOptions {
   /**
    * How many operations may run at the same time. Unlimited by default.
    * A Promise that has already started runs outside the limit: pass functions to control the start.
+   * An operation that times out frees its place, so it should stop when its `AbortSignal` is aborted.
    */
   concurrency?: number
 }
 
 /** Detects a Promise whose work is already in progress. Lazy ORM queries have their own tag. */
 function isStarted(input: any): boolean {
-  const operation = Array.isArray(input) ? input[0] : (input.promise ?? input)
+  const operation = Array.isArray(input) ? input[0] : (input?.promise ?? input)
   return Object.prototype.toString.call(operation) === '[object Promise]'
 }
 
@@ -125,18 +126,19 @@ export async function catchErrorAll(
   const results = Array.from<unknown>({ length: inputs.length })
   const waiting: number[] = []
   const running: Promise<void>[] = []
+  let next = 0
 
   const run = async (index: number) => {
     try {
       results[index] = await runInput(inputs[index])
     } catch (error: unknown) {
-      waiting.length = 0
+      next = waiting.length
       throw error
     }
   }
 
   const runWaiting = async () => {
-    while (waiting.length > 0) await run(waiting.shift()!)
+    while (next < waiting.length) await run(waiting[next++]!)
   }
 
   // Started Promises are observed right away, or a rejection while waiting would be unhandled.

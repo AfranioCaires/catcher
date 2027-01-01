@@ -207,6 +207,8 @@ Limit how many run at once by passing functions and `concurrency`:
 const sent = await catchErrorAll(emails.map((email) => () => sendEmail(email)), { concurrency: 5 });
 ```
 
+An operation that times out frees its place: pass its `signal` on so it really stops.
+
 ### catchErrorAllSync - multiple synchronous functions
 
 ```ts

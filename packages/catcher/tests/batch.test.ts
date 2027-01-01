@@ -92,6 +92,20 @@ describe('catchErrorAll (Async Batch)', () => {
     expect(r1.isErr()).toBe(true)
     expect(r1.error).toBe(error)
   })
+
+  // A queue that moves every item on each step takes far longer than the test timeout.
+  it('runs very large batches without blocking', async () => {
+    const results = await catchErrorAll(Array.from({ length: 200_000 }, (_, index) => () => index))
+    expect(results[199_999].unwrap()).toBe(199_999)
+  })
+
+  // Vitest fails the run if the other rejection is left unhandled.
+  it('observes every Promise when another input is invalid', async () => {
+    const rejected = Promise.reject(new Error('outside the filter'))
+    const inputs: any[] = [[rejected, [TypeError]], null]
+    await expect(catchErrorAll(inputs)).rejects.toThrow(TypeError)
+    await new Promise((resolve) => setTimeout(resolve))
+  })
 })
 
 describe('catchErrorAllSync (Sync Batch)', () => {

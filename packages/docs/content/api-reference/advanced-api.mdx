@@ -35,6 +35,8 @@ const result = catchErrorSync(() => {
 const customErrorResult = result.mapErr((err) => new CustomError(err.message));
 ```
 
+The new error can be any value. If it can be empty, such as `''` or `0`, check `isErr()` instead of `if (error)`.
+
 ## Chaining Methods
 
 ### `andThen` / `flatMap`

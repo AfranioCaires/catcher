@@ -35,6 +35,8 @@ const result = catchErrorSync(() => {
 const customErrorResult = result.mapErr((err) => new CustomError(err.message));
 ```
 
+O novo erro pode ser qualquer valor. Se ele puder ser vazio, como `''` ou `0`, verifique com `isErr()` em vez de `if (error)`.
+
 ## Métodos de Encadeamento
 
 ### `andThen` / `flatMap`
