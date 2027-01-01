@@ -177,6 +177,14 @@ The Result object provides a rich set of methods for chaining and transforming d
 - tap(fn) / tapErr(fn): Triggers side-effects (e.g., logging).
 - toPromise(): Converts the Result back to a Promise.
 
+Async functions return a `ResultPromise`, a Promise with these methods, so steps can be chained before `await`. Async callbacks are awaited:
+
+```typescript
+const name = await catchError(fetchUser(1))
+  .map((user) => user.name)
+  .getOrElse('Guest')
+```
+
 ## License
 
 [MIT](https://github.com/AfranioCaires/catcher/blob/main/LICENSE.md).

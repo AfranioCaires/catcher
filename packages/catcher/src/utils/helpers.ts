@@ -1,5 +1,6 @@
 import { catchErrorSync, catchError } from '../core/catchers'
 import { err, ok } from '../core/factories'
+import { ResultPromise } from '../core/result-promise'
 import { CaughtError, ErrorConstructors, Result } from '../core/types'
 
 /**
@@ -46,19 +47,19 @@ export function fromThrowable<T, Args extends any[]>(
  */
 export function fromAsyncThrowable<T, Args extends any[] = any[]>(
   fn: (...args: Args) => T | Promise<T>,
-): (...args: Args) => Promise<Result<T, Error>>
+): (...args: Args) => ResultPromise<T, Error>
 export function fromAsyncThrowable<T, Args extends any[], const C extends ErrorConstructors>(
   fn: (...args: Args) => T | Promise<T>,
   errorsToCatch: C,
-): (...args: Args) => Promise<Result<T, CaughtError<C>>>
+): (...args: Args) => ResultPromise<T, CaughtError<C>>
 export function fromAsyncThrowable<T, Args extends any[]>(
   fn: (...args: Args) => T | Promise<T>,
   errorsToCatch?: ErrorConstructors,
-): (...args: Args) => Promise<Result<T, Error>>
+): (...args: Args) => ResultPromise<T, Error>
 export function fromAsyncThrowable<T, Args extends any[]>(
   fn: (...args: Args) => T | Promise<T>,
   errorsToCatch?: ErrorConstructors,
-): (...args: Args) => Promise<Result<T, any>> {
+): (...args: Args) => ResultPromise<T, any> {
   return (...args: Args) => catchError(() => fn(...args), errorsToCatch)
 }
 
@@ -68,20 +69,20 @@ export function fromAsyncThrowable<T, Args extends any[]>(
  * @param promiseOrFn The promise or function to wrap.
  * @param errorsToCatch Optional array of Error classes to catch.
  */
-export function fromPromise<T>(promise: Promise<T>): Promise<Result<T, Error>>
+export function fromPromise<T>(promise: Promise<T>): ResultPromise<T, Error>
 export function fromPromise<T, const C extends ErrorConstructors>(
   promise: Promise<T>,
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C>>>
-export function fromPromise<T>(fn: () => T | Promise<T>): Promise<Result<T, Error>>
+): ResultPromise<T, CaughtError<C>>
+export function fromPromise<T>(fn: () => T | Promise<T>): ResultPromise<T, Error>
 export function fromPromise<T, const C extends ErrorConstructors>(
   fn: () => T | Promise<T>,
   errorsToCatch: C,
-): Promise<Result<T, CaughtError<C>>>
+): ResultPromise<T, CaughtError<C>>
 export function fromPromise<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   errorsToCatch?: ErrorConstructors,
-): Promise<Result<T, Error>>
+): ResultPromise<T, Error>
 /**
  * Wraps an asynchronous operation or a function call and produces a Result representing success or caught error.
  *
@@ -92,6 +93,6 @@ export function fromPromise<T>(
 export function fromPromise<T>(
   promiseOrFn: Promise<T> | (() => T | Promise<T>),
   errorsToCatch?: ErrorConstructors,
-): Promise<Result<T, any>> {
+): ResultPromise<T, any> {
   return catchError(promiseOrFn as any, errorsToCatch)
 }

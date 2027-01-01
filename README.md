@@ -63,14 +63,18 @@ if (error) {
 console.log(user.name)
 ```
 
-**Or chain it.** Each step runs only if the previous one succeeded:
+**Or chain it.** Each step waits for the previous one, and runs only if it succeeded:
 
 ```ts
-import { catchErrorSync } from '@catcherjs/core'
+import { catchError } from '@catcherjs/core'
 
-const port = catchErrorSync(() => JSON.parse(rawConfig))
-  .map((config) => config.port)
-  .getOrElse(3000)
+const message = await catchError(fetchUser(id))
+  .map((user) => user.name)
+  .andThen((name) => catchError(sendWelcome(name)))
+  .match({
+    ok: () => 'Welcome sent',
+    err: (error) => `Could not send: ${error.message}`,
+  })
 ```
 
 **Catch only what you expect.** Anything else is still thrown:
@@ -131,6 +135,7 @@ for await (const chunk of catchAsyncGenerator(response.body!)) {
 | `partition` | Separates successes from failures |
 | `fromNullable`, `fromThrowable`, `fromAsyncThrowable`, `fromPromise` | Adapt existing values and functions |
 | `ok`, `err` | Create a `Result` |
+| `ResultPromise` | What async functions return: a Promise with the methods of a `Result` |
 
 <details>
 <summary>Methods of a Result</summary>

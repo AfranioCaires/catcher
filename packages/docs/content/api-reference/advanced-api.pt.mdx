@@ -81,6 +81,35 @@ const result = catchErrorSync(() => riskyOperation()).tapErr((err) =>
 );
 ```
 
+## Encadeamento Assíncrono
+
+`catchError`, `catchErrorWithTimeout`, `fromPromise` e as funções criadas com `fromAsyncThrowable` retornam um `ResultPromise`. Ele é uma Promise comum que também tem esses métodos, então você pode encadear etapas antes do `await`. Cada etapa espera a anterior e o seu próprio callback.
+
+```typescript title="async-chaining.ts"
+import { catchError } from '@catcherjs/core';
+
+const message = await catchError(fetchUser(1))
+  .map((user) => user.name)
+  .andThen((name) => catchError(sendWelcome(name)))
+  .tap(() => saveLog('welcome sent'))
+  .match({
+    ok: () => 'Welcome sent',
+    err: (error) => `Could not send: ${error.message}`,
+  });
+```
+
+Um callback que lança erro não é capturado: ele rejeita a Promise, assim como lançaria em um `Result`. Isso também vale para efeitos colaterais no `tap`. Se uma etapa pode falhar, use `andThen` e retorne `catchError(...)`.
+
+Para encadear a partir de uma função sua que retorna `Promise<Result>`, use `ResultPromise.from`.
+
+```typescript title="result-promise-from.ts"
+import { ResultPromise } from '@catcherjs/core';
+
+const name = await ResultPromise.from(findUser(1))
+  .map((user) => user.name)
+  .getOrElse('Guest');
+```
+
 ## Métodos Utilitários
 
 ### `match`

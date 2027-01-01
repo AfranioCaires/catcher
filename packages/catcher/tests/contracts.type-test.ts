@@ -13,7 +13,9 @@ import {
   fromAsyncThrowable,
   ok,
   partition,
+  type AsyncResult,
   type Result,
+  ResultPromise,
   fromPromise,
   fromThrowable,
   TimeoutError,
@@ -202,6 +204,42 @@ async function assertStreamContracts(response: Response, chunks: AsyncIterable<s
   }
 }
 
+async function assertChainingContracts(save: (id: number) => Promise<Result<string, TypeError>>) {
+  const chain = catchError(async () => 1, [CustomError])
+    .map(async (value) => value + 1)
+    .tap(async (value) => expectTypeOf(value).toEqualTypeOf<number>())
+    .andThen(save)
+  expectTypeOf(chain).toEqualTypeOf<ResultPromise<string, CustomError | TypeError>>()
+
+  // It is still a Promise of a Result.
+  const plain: AsyncResult<string, CustomError | TypeError> = chain
+  const [error, data] = await plain
+  if (error) expectTypeOf(error).toEqualTypeOf<CustomError | TypeError>()
+  else expectTypeOf(data).toEqualTypeOf<string>()
+
+  const recovered = chain.orElse((error) => {
+    expectTypeOf(error).toEqualTypeOf<CustomError | TypeError>()
+    return ok(null)
+  })
+  expectTypeOf(recovered).toEqualTypeOf<ResultPromise<string | null, never>>()
+
+  const branches = catchError(() => 1).andThen(async (value) =>
+    value > 0 ? ok(value) : err('negative' as const),
+  )
+  expectTypeOf(branches).toEqualTypeOf<ResultPromise<number, Error | 'negative'>>()
+
+  expectTypeOf(chain.mapErr(async () => 404)).toEqualTypeOf<ResultPromise<string, number>>()
+  expectTypeOf(chain.unwrap()).toEqualTypeOf<Promise<string>>()
+  expectTypeOf(chain.getOrElse(0)).toEqualTypeOf<Promise<string | number>>()
+  expectTypeOf(chain.getOrElseWith(async () => 0)).toEqualTypeOf<Promise<string | number>>()
+  expectTypeOf(chain.match({ ok: async () => 1, err: () => 'failed' })).toEqualTypeOf<
+    Promise<number | string>
+  >()
+  expectTypeOf(fromAsyncThrowable(async (id: number) => id)(1).map(String)).toEqualTypeOf<
+    ResultPromise<string, Error>
+  >()
+}
+
 async function assertConcurrencyContracts() {
   const [one, two] = await catchErrorAll([() => 1, [() => 'two', [CustomError]]], {
     concurrency: 1,
@@ -298,3 +336,4 @@ void assertPartitionContracts
 void assertAbstractFilterContracts
 void assertStreamContracts
 void assertConcurrencyContracts
+void assertChainingContracts

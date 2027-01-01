@@ -33,6 +33,7 @@ import {
   err,
   TimeoutError,
   UnknownError,
+  ResultPromise,
   Result,
   AsyncResult,
 } from "@catcherjs/core";
@@ -46,6 +47,7 @@ import {
 | ------------------- | ------------------------------------------------- |
 | Result<T, E>        | Success (ok) or failure (err) [E, undefined] \| [undefined, T] |
 | AsyncResult<T, E>   | Promise<Result<T, E>>                             |
+| ResultPromise<T, E> | AsyncResult with the methods of a Result          |
 | ResultSuccess<T, E> | Success result (type guard)                       |
 | ResultFailure<T, E> | Failure result (type guard)                       |
 
@@ -131,16 +133,18 @@ const value = result.getOrElse(0);
 ## 5. Chaining (Fluent API)
 
 ```ts
-const result = await catchError(getUser(id)).then((r) =>
-  r
-    .map((user) => user.name.toUpperCase())
-    .mapErr((e) => new AppError("User not found"))
-    .andThen((name) => catchErrorSync(() => validateName(name)))
-    .tap((name) => console.log("Name:", name))
-    .tapErr((e) => logger.error(e))
-    .getOrElse("Anonymous"),
-);
+const name = await catchError(getUser(id))
+  .map((user) => user.name.toUpperCase())
+  .mapErr((e) => new AppError("User not found"))
+  .andThen((name) => catchErrorSync(() => validateName(name)))
+  .tap(async (name) => audit.log(name))
+  .tapErr((e) => logger.error(e))
+  .getOrElse("Anonymous");
 ```
+
+Async catchers return a `ResultPromise`, a Promise with these methods. Do not write `.then((r) => r.map(...))`.
+Async callbacks are awaited. A callback that throws rejects the Promise; for a step that may fail, return `catchError(...)` from `.andThen`.
+Use `ResultPromise.from(promise)` to chain from a function that returns `Promise<Result>`.
 
 | Method                      | When to use                               |
 | --------------------------- | ----------------------------------------- |
