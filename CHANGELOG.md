@@ -4,9 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-31
+
 ### Added
 
 - **Async Chaining**: `catchError`, `catchErrorWithTimeout`, `fromPromise` and functions made with `fromAsyncThrowable` return a `ResultPromise`: a regular Promise that also has `map`, `andThen`, `tap`, `match` and the other methods of a Result. Async callbacks are awaited. `ResultPromise.from` adds them to your own `Promise<Result>`.
+- **retry**: Runs an operation again when it fails, waiting longer after each failure. It accepts filters, `shouldRetry` and an `AbortSignal`, which ends it with a `CancelledError`.
+- **mapStream**: Processes a stream item by item and yields one `Result` for each, without stopping at an item that fails. If the stream itself fails, the last value is a `StreamError`.
+
+### Fixed
+
+- **Large Batches**: `catchErrorAll` no longer blocks the process for seconds with hundreds of thousands of functions. This was introduced in 2.1.0.
+- **Invalid Batch Inputs**: A `null` in the array of `catchErrorAll` no longer leaves the failure of another operation unhandled, which could end the process. This was introduced in 2.1.0.
 
 ## [2.1.0] - 2026-12-28
 

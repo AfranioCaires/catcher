@@ -1,0 +1,42 @@
+---
+title: Efeitos Colaterais
+description: Envie, cobre e salve sem perder as falhas de vista.
+---
+
+## O Problema
+
+Enviar um e-mail ou cobrar um cartão muda algo fora do seu código. Se uma etapa seguinte falha, o efeito já aconteceu, e a falha de um efeito secundário não deveria esconder que o principal funcionou.
+
+## Efeitos que Podem Falhar
+
+Coloque primeiro a operação que importa e execute as outras no `tap`. Envolva cada uma em `catchError`, para que um recibo não enviado não transforme um pedido criado em falha.
+
+```typescript title="after-success.ts"
+const order = await catchError(createOrder(cart))
+  .tap((created) => catchError(sendReceipt(created)).tapErr(reportError));
+```
+
+## Desfazendo um Efeito
+
+Quando uma etapa seguinte falhar, desfaça a anterior no `tapErr`. O erro original é mantido. Desfazer também pode falhar, então tente de novo e avise alguém se ainda assim não der certo.
+
+```typescript title="undo.ts"
+const order = await catchError(chargeCard(cart)).andThen((charge) =>
+  catchError(createOrder(cart, charge)).tapErr(() =>
+    retry(() => refund(charge)).tapErr(alertTeam),
+  ),
+);
+```
+
+Isso não sobrevive a uma queda do processo entre as etapas. Se isso importa, como em pagamentos, registre o trabalho pendente em um banco de dados ou use um motor de workflow.
+
+## Muitos Efeitos
+
+Passe funções com `concurrency` para respeitar os limites de um serviço. Cada resultado diz quais efeitos aconteceram.
+
+```typescript title="limited-effects.ts"
+const results = await catchErrorAll(
+  customers.map((customer) => () => sendInvoice(customer)),
+  { concurrency: 5 },
+);
+```

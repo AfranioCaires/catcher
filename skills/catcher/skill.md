@@ -2,7 +2,7 @@
 name: catcher
 description: >
   Complete usage guide for the Catcher library for error handling with the Result pattern (Ok/Err) in TypeScript.
-  Use this skill ALWAYS whenever the user mentions catchError, catchErrorSync, catchErrorAll, catchGenerator, catchAsyncGenerator, Result, ok(), err(), combine, fromNullable, fromThrowable, fromPromise, or asks to handle errors without try/catch in TypeScript.
+  Use this skill ALWAYS whenever the user mentions catchError, catchErrorSync, catchErrorAll, catchGenerator, catchAsyncGenerator, mapStream, retry, Result, ok(), err(), combine, fromNullable, fromThrowable, fromPromise, or asks to handle errors without try/catch in TypeScript.
   Also trigger when the user wants to convert Promises or generator streams to Result, chain operations that can fail, combine multiple results, or use the Railway-Oriented Programming (ROP) pattern in the project.
 ---
 
@@ -22,6 +22,8 @@ import {
   catchErrorAllSync,
   catchGenerator,
   catchAsyncGenerator,
+  mapStream,
+  retry,
   combine,
   combineAll,
   partition,
@@ -32,6 +34,8 @@ import {
   ok,
   err,
   TimeoutError,
+  CancelledError,
+  StreamError,
   UnknownError,
   ResultPromise,
   Result,
@@ -81,6 +85,15 @@ const result = catchErrorSync(() => JSON.parse(rawJson));
 const result2 = catchErrorSync(() => riskyOp(), [TypeError]);
 ```
 
+### retry - try again with growing waits
+
+```ts
+const result = await retry(() => fetchUser(id), { attempts: 5, delayMs: 200, errorsToCatch: [NetworkError] });
+const result2 = await retry(() => catchErrorWithTimeout((signal) => fetch(url, { signal }), 3000).unwrap());
+```
+
+The operation must throw to be retried: call `.unwrap()` on a `Result`. Only retry what is safe to repeat; never a payment without an idempotency key. Pass `signal` to cancel (`CancelledError`).
+
 `error` is always an `Error`. Thrown values that are not one (strings, plain objects, `null`) are wrapped in `UnknownError`, with the original value in `error.cause`.
 
 ---
@@ -102,6 +115,14 @@ for await (const result of catchAsyncGenerator(streamPages())) {
 ```
 
 `catchAsyncGenerator` also accepts any `AsyncIterable`, such as `response.body`.
+
+It ends at the first failure. To process every item, use `mapStream`: one `Result` per item, and a final `StreamError` if the stream itself fails.
+
+```ts
+for await (const result of mapStream(streamPages(), (page) => importPage(page))) {
+  if (result.isErr()) logger.error(result.error);
+}
+```
 
 ---
 
@@ -185,6 +206,8 @@ Limit how many run at once by passing functions and `concurrency`:
 ```ts
 const sent = await catchErrorAll(emails.map((email) => () => sendEmail(email)), { concurrency: 5 });
 ```
+
+An operation that times out frees its place: pass its `signal` on so it really stops.
 
 ### catchErrorAllSync - multiple synchronous functions
 
@@ -291,4 +314,16 @@ const results = catchErrorAllSync([
 
 const { err: errors } = partition(results);
 if (errors.length > 0) return err(errors);
+```
+
+### Side effects
+
+```ts
+// A minor effect that fails does not change the result.
+await catchError(createOrder(cart)).tap((order) => catchError(sendReceipt(order)).tapErr(logger.error));
+
+// Undo an earlier effect when a later step fails.
+await catchError(chargeCard(cart)).andThen((charge) =>
+  catchError(createOrder(cart, charge)).tapErr(() => retry(() => refund(charge)).tapErr(alertTeam)),
+);
 ```

@@ -46,6 +46,10 @@ const results = await catchErrorAll(
 
 Passe funções, não Promises: uma Promise já começou, então ela roda fora do limite. Se um erro fora de `errorsToCatch` rejeitar o batch, as operações que ainda esperam não são iniciadas.
 
+Promises de outras bibliotecas, como Bluebird, não podem ser diferenciadas de queries lazy, então esperam na fila. Se uma falhar enquanto espera, o Node reporta uma rejeição não tratada. Envolver a chamada em uma função evita isso.
+
+Uma operação que estoura o tempo libera a vaga. Se ela ignorar o `AbortSignal`, continua rodando, e pode haver mais operações ativas do que o limite. Repasse o signal, como em `(signal) => fetch(url, { signal })`.
+
 ### Batch Síncrono
 
 Use `catchErrorAllSync` para um array de funções síncronas. Ele as executa sequencialmente e retorna um array de objetos Result.

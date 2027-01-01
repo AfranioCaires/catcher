@@ -6,6 +6,7 @@
     "async-operations",
     "generators",
     "batch-processing",
+    "retry",
     "error-filtering",
     "advanced-api",
     "utilities"

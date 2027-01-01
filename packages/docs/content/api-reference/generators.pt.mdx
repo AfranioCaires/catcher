@@ -71,6 +71,26 @@ for await (const chunk of catchAsyncGenerator(response.body!)) {
 }
 ```
 
+## Processando Cada Item
+
+`catchAsyncGenerator` termina na primeira falha. Para processar todos os itens, use `mapStream`: quando a função falha em um item, você recebe um `err` e o próximo item ainda é processado. Os itens são lidos um por vez.
+
+```typescript title="map-stream.ts"
+import { mapStream, StreamError } from '@catcherjs/core';
+
+for await (const result of mapStream(readOrders(), (order) => importOrder(order))) {
+  if (result.isOk()) continue;
+
+  if (result.error instanceof StreamError) {
+    console.error('The stream ended early', result.error.cause);
+  } else {
+    console.error('One order was not imported', result.error);
+  }
+}
+```
+
+Se o próprio stream falhar, o último valor é um `StreamError`, então você sabe que faltam itens. Um terceiro argumento opcional filtra os erros da função; os outros erros são lançados e fecham o stream.
+
 ## Semântica da Iteração
 
 - Os valores continuam lazy e são envolvidos em `ok` somente quando solicitados.

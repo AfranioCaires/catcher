@@ -1,0 +1,93 @@
+---
+title: Novas Tentativas
+description: Execute uma operação de novo quando ela falha.
+---
+
+Use `retry` para falhas que passam sozinhas, como um erro de rede ou um serviço ocupado. Ele retorna o primeiro sucesso, ou o erro da última tentativa.
+
+```typescript title="retry.ts"
+import { retry } from '@catcherjs/core';
+
+const result = await retry(() => fetchUser(1), {
+  attempts: 5,
+  delayMs: 200,
+  errorsToCatch: [NetworkError],
+});
+```
+
+Por padrão são 3 tentativas. Um `delayMs` numérico dobra após cada falha, até 30 segundos, e varia para que muitos clientes não tentem no mesmo instante. Passe uma função para escolher a espera exata, por exemplo a partir do header `Retry-After`.
+
+## Quando É Seguro
+
+Repita apenas operações que podem ser repetidas. Uma requisição que estourou o tempo pode ter sido concluída pelo servidor, então repetir um pagamento pode cobrar duas vezes. Envie uma chave de idempotência se o serviço aceitar.
+
+## Com Timeout
+
+A operação precisa lançar ou rejeitar para ser repetida. Um `Result` retornado conta como sucesso, então chame `unwrap()` nele.
+
+```typescript title="retry-timeout.ts"
+import { catchErrorWithTimeout, retry, TimeoutError } from '@catcherjs/core';
+
+const result = await retry(
+  () => catchErrorWithTimeout((signal) => fetch(url, { signal }), 3000).unwrap(),
+  { errorsToCatch: [TimeoutError, TypeError] },
+);
+```
+
+## Cancelando
+
+Passe um `signal` para parar. Nenhuma tentativa nova começa, e o resultado é um `CancelledError` com o motivo em `cause`. A operação recebe o mesmo signal, então também pode parar.
+
+```typescript title="retry-cancel.ts"
+import { CancelledError, retry } from '@catcherjs/core';
+
+const controller = new AbortController();
+
+const [error] = await retry(({ signal }) => fetch(url, { signal }), {
+  signal: controller.signal,
+});
+
+if (error instanceof CancelledError) console.log('Cancelled');
+```
+
+Se a operação tiver sucesso depois que o signal for abortado, você recebe o sucesso, porque os efeitos já aconteceram.
+
+## Props
+
+### retry
+
+<PropTable
+  data={[
+    {
+      prop: 'fn',
+      type: '({ attempt, signal }) => T | Promise<T>',
+      required: true,
+      description: 'A operação. `attempt` começa em 1.',
+    },
+    {
+      prop: 'attempts',
+      type: 'number',
+      description: 'Total de tentativas, incluindo a primeira. O padrão é 3.',
+    },
+    {
+      prop: 'delayMs',
+      type: 'number | ((error, attempt) => number)',
+      description: 'Espera antes da próxima tentativa. O padrão é 200.',
+    },
+    {
+      prop: 'shouldRetry',
+      type: '(error, attempt) => boolean',
+      description: 'Retorne `false` para parar e manter o erro.',
+    },
+    {
+      prop: 'errorsToCatch',
+      type: 'ErrorClass[]',
+      description: 'Classes de erro que geram nova tentativa. Outros erros são lançados na hora.',
+    },
+    {
+      prop: 'signal',
+      type: 'AbortSignal',
+      description: 'Interrompe a espera e impede novas tentativas.',
+    },
+  ]}
+/>

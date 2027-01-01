@@ -1,4 +1,4 @@
 {
   "title": "Recipes",
-  "pages": ["partial-failures", "web-frameworks"]
+  "pages": ["partial-failures", "side-effects", "web-frameworks"]
 }

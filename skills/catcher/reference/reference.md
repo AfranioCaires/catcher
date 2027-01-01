@@ -11,6 +11,8 @@ type CaughtError<C extends readonly ErrorClass[]> =
 ```ts
 class UnknownError extends Error { readonly cause: unknown } // wraps thrown values that are not an Error
 class TimeoutError extends Error {} // returned by catchErrorWithTimeout
+class CancelledError extends Error { readonly cause: unknown } // returned by retry when its signal is aborted
+class StreamError extends Error { readonly cause: Error } // yielded by mapStream when the stream itself fails
 ```
 
 ## catchError
@@ -80,6 +82,31 @@ function catchAsyncGenerator<Y, R, N, const C extends readonly ErrorClass[]>(
   source: AsyncGenerator<Y, R, N> | (() => AsyncGenerator<Y, R, N>),
   errorsToCatch: C,
 ): AsyncGenerator<Result<Y, CaughtError<C>>, Result<R, CaughtError<C>> | undefined, N>;
+```
+
+## mapStream
+
+```ts
+function mapStream<T, U, const C extends readonly ErrorClass[]>(
+  source: AsyncIterable<T> | (() => AsyncIterable<T>),
+  fn: (item: T, index: number) => U,
+  errorsToCatch?: C,
+): AsyncGenerator<Result<Awaited<U>, CaughtError<C> | StreamError>, void, undefined>;
+```
+
+## retry
+
+```ts
+function retry<T, const C extends readonly ErrorClass[] = readonly []>(
+  fn: (context: { attempt: number; signal: AbortSignal }) => T | Promise<T>,
+  options?: {
+    attempts?: number; // total, default 3
+    delayMs?: number | ((error: CaughtError<C>, attempt: number) => number); // default 200, doubles up to 30 s
+    shouldRetry?: (error: CaughtError<C>, attempt: number) => boolean;
+    errorsToCatch?: C; // other errors are thrown at once
+    signal?: AbortSignal;
+  },
+): ResultPromise<T, CaughtError<C> | CancelledError>;
 ```
 
 ## catchErrorAll

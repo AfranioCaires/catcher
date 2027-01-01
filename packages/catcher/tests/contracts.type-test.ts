@@ -14,6 +14,10 @@ import {
   ok,
   partition,
   type AsyncResult,
+  CancelledError,
+  mapStream,
+  retry,
+  StreamError,
   type Result,
   ResultPromise,
   fromPromise,
@@ -240,6 +244,35 @@ async function assertChainingContracts(save: (id: number) => Promise<Result<stri
   >()
 }
 
+function assertRetryContracts() {
+  const plain = retry(async ({ attempt }) => attempt, {
+    shouldRetry: (error) => {
+      expectTypeOf(error).toEqualTypeOf<Error>()
+      return true
+    },
+  })
+  expectTypeOf(plain).toEqualTypeOf<ResultPromise<number, Error | CancelledError>>()
+
+  const filtered = retry(() => 'value', {
+    errorsToCatch: [CustomError],
+    delayMs: (error) => {
+      expectTypeOf(error).toEqualTypeOf<CustomError>()
+      return error.code.length
+    },
+  })
+  expectTypeOf(filtered).toEqualTypeOf<ResultPromise<string, CustomError | CancelledError>>()
+}
+
+async function assertMapStreamContracts(ids: AsyncIterable<number>) {
+  for await (const result of mapStream(ids, async (id, index) => `${id + index}`)) {
+    if (result.isOk()) expectTypeOf(result.data).toEqualTypeOf<string>()
+    else expectTypeOf(result.error).toEqualTypeOf<Error>()
+  }
+  for await (const result of mapStream(ids, (id) => id, [CustomError])) {
+    if (result.isErr()) expectTypeOf(result.error).toEqualTypeOf<CustomError | StreamError>()
+  }
+}
+
 async function assertConcurrencyContracts() {
   const [one, two] = await catchErrorAll([() => 1, [() => 'two', [CustomError]]], {
     concurrency: 1,
@@ -337,3 +370,5 @@ void assertAbstractFilterContracts
 void assertStreamContracts
 void assertConcurrencyContracts
 void assertChainingContracts
+void assertRetryContracts
+void assertMapStreamContracts

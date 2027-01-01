@@ -46,6 +46,10 @@ const results = await catchErrorAll(
 
 Pass functions, not Promises: a Promise has already started, so it runs outside the limit. If an error outside `errorsToCatch` rejects the batch, operations still waiting are not started.
 
+Promises from other libraries, such as Bluebird, cannot be told apart from lazy queries, so they wait in the queue. If one fails while waiting, Node reports an unhandled rejection. Wrapping the call in a function avoids this.
+
+An operation that times out frees its place. If it ignores the `AbortSignal`, it keeps running, and more operations than the limit can be active. Pass the signal on, as in `(signal) => fetch(url, { signal })`.
+
 ### Sync Batch
 
 Use `catchErrorAllSync` for an array of synchronous functions. It executes them sequentially and returns an array of Result objects.
